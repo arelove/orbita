@@ -1,5 +1,6 @@
 mod export;
 mod history;
+mod insights;
 mod scan;
 
 mod safety;
@@ -44,6 +45,7 @@ fn get_disks() -> Result<Vec<DiskInfo>, String> {
 pub fn run() {
     tauri::Builder::default()
         .manage(scan::Scans::default())
+        .manage(insights::HashJob::default())
         .plugin(tauri_plugin_os::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
@@ -55,6 +57,8 @@ pub fn run() {
             scan::start_scanning,
             scan::stop_scanning,
             view::inspect,
+            insights::analyze,
+            insights::stop_hash,
             view::reveal,
             view::trash_items,
             // история

@@ -7,6 +7,8 @@
  import {getIconForFile,getIconForFolder} from 'vscode-icons-js'
  import {bytes,delta,scanParams,palette,date} from '$lib/stores'
  import type {Progress,Page,Item,Slice} from '$lib/types'
+ import Insights from '$lib/components/Insights.svelte'
+ let insights=$state(false)
  import SpaceMap from '$lib/components/SpaceMap.svelte'
  let run=$state(''),status=$state<Progress|null>(null),page=$state.raw<Page|null>(null)
  let error=$state(''),note=$state(''),busy=$state(false),loading=$state(true),alive=true
@@ -77,10 +79,11 @@
  {:else}<p>Подготовка индекса…</p>{/if}
  <button onclick={()=>goto('/')}>Отменить</button></section>
 {:else}
+ {#if insights}<Insights {run} readonly={page.readonly} close={()=>insights=false} select={item=>{insights=false;pick(item)}}/>{/if}
  <div class="workspace">
  <section class="map stack">
  <SpaceMap slices={page.slices} total={current.size} title={current.name} subtitle={page.engine} selected={selectedId} onpick={selectSlice} up={parent?()=>enter(parent!.id):undefined}/>
- <div class="row foot">
+ <div class="row foot"><button class="active" onclick={()=>insights=true}>Что освободить</button>
  <button disabled={!parent} onclick={()=>parent&&enter(parent.id)} title="Наверх"><ChevronLeft/></button>
  <div class="crumbs grow">{#each page.crumbs as c}<button title={c.path} onclick={()=>enter(c.id)}>{c.name}</button>{/each}</div>
  <button onclick={()=>reveal(current!)} title="Показать в папке"><FolderOpen/></button>
@@ -118,6 +121,7 @@
  <h3 class="row">{#if s.dir}<Folder class="icon"/>{:else}<File class="icon"/>{/if}<span class="grow cut" title={s.name}>{s.name}</span>{bytes(s.size)}</h3>
  <p class="small" title={s.path}>{s.path}</p>
  <div class="row wrap">{#if s.dir}<button class="active" onclick={()=>enter(s.id)}>Открыть</button>{/if}<button onclick={()=>reveal(s)}><FolderOpen/>Показать в папке</button>
+ {#if !s.locked}<button onclick={()=>toggle(s)}>{chosen.some(x=>x.id===s.id)?'Снять выбор':'Выбрать'}</button>{/if}
  {#if s.stamp}<small>{date(s.stamp/1000)}</small>{/if}</div>
  {:else if other}<h3>Прочее · {bytes(other)}</h3><small>Небольшие объекты объединены только на карте. Все доступны в списке.</small>{/if}
  </div>
