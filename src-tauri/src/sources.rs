@@ -237,92 +237,7 @@ pub async fn linux_usage(
     #[cfg(windows)]
     {
         let c = state.start(id)?;
-        work(move || {
-            let distro = list(&c)?
-                .into_iter()
-                .find(|d| d.name == name)
-                .ok_or("Дистрибутив недоступен")?;
-            if !distro.running && !start {
-                return Err("Дистрибутив остановлен. Обновите список и подтвердите запуск".into());
-            }
-            if !path.starts_with('/')
-                || path.contains("//")
-                || path.split('/').any(|p| p == ".." || p == ".")
-                || ["/mnt", "/proc", "/sys", "/dev", "/run"]
-                    .iter()
-                    .any(|p| std::path::Path::new(&path).starts_with(p))
-            {
-                return Err("Недоступная точка монтирования".into());
-            }
-            let (out, err, ok) = execute(
-                wsl().args([
-                    "--distribution",
-                    &name,
-                    "--cd",
-                    "/",
-                    "--exec",
-                    "/usr/bin/du",
-                    "-x",
-                    "-B1",
-                    "--max-depth=1",
-                    "--null",
-                    "--exclude=/mnt",
-                    "--exclude=/proc",
-                    "--exclude=/sys",
-                    "--exclude=/dev",
-                    "--exclude=/run",
-                    "--",
-                    &path,
-                ]),
-                &c,
-                180,
-                16 * 1024 * 1024,
-            )?;
-            if !ok && !out.contains(&0) {
-                return Err(format!("{} {}", err, decode(&out)));
-            }
-            let mut usage = du(&out, &path, err.chars().take(5000).collect())?;
-            check(&c)?;
-            // Obtain only immediate files. Their sizes are already in du's total.
-            let files = execute(
-                wsl().args([
-                    "--distribution",
-                    &name,
-                    "--cd",
-                    "/",
-                    "--exec",
-                    "/usr/bin/find",
-                    &path,
-                    "-maxdepth",
-                    "1",
-                    "-type",
-                    "f",
-                    "-printf",
-                    r"%s\t%f\0",
-                ]),
-                &c,
-                45,
-                16 * 1024 * 1024,
-            );
-            check(&c)?;
-            match files {
-                Ok((bytes, _, true)) => {
-                    usage.files = bytes
-                        .split(|&v| v == 0)
-                        .filter_map(|row| {
-                            let (size, name) = std::str::from_utf8(row).ok()?.split_once('\t')?;
-                            Some((name.to_owned(), size.parse().ok()?))
-                        })
-                        .collect();
-                    usage.files.sort_unstable_by_key(|r| std::cmp::Reverse(r.1));
-                }
-                _ => usage
-                    .errors
-                    .push_str("\nСписок файлов недоступен. Их объём включён в размер папки."),
-            }
-            Ok(usage)
-        })
-        .await
+        work(move || linux_report(c, name, path, start)).await
     }
     #[cfg(not(windows))]
     {
@@ -331,6 +246,92 @@ pub async fn linux_usage(
     }
 }
 
+#[cfg(windows)]
+fn linux_report(c: Cancel, name: String, path: String, start: bool) -> Result<Linux, String> {
+    let distro = list(&c)?
+        .into_iter()
+        .find(|d| d.name == name)
+        .ok_or("Дистрибутив недоступен")?;
+    if !distro.running && !start {
+        return Err("Дистрибутив остановлен. Обновите список и подтвердите запуск".into());
+    }
+    if !path.starts_with('/')
+        || path.contains("//")
+        || path.split('/').any(|p| p == ".." || p == ".")
+        || ["/mnt", "/proc", "/sys", "/dev", "/run"]
+            .iter()
+            .any(|p| std::path::Path::new(&path).starts_with(p))
+    {
+        return Err("Недоступная точка монтирования".into());
+    }
+    let (out, err, ok) = execute(
+        wsl().args([
+            "--distribution",
+            &name,
+            "--cd",
+            "/",
+            "--exec",
+            "/usr/bin/du",
+            "-x",
+            "-B1",
+            "--max-depth=1",
+            "--null",
+            "--exclude=/mnt",
+            "--exclude=/proc",
+            "--exclude=/sys",
+            "--exclude=/dev",
+            "--exclude=/run",
+            "--",
+            &path,
+        ]),
+        &c,
+        180,
+        16 * 1024 * 1024,
+    )?;
+    if !ok && !out.contains(&0) {
+        return Err(format!("{} {}", err, decode(&out)));
+    }
+    let mut usage = du(&out, &path, err.chars().take(5000).collect())?;
+    check(&c)?;
+    // Obtain only immediate files. Their sizes are already in du's total.
+    let files = execute(
+        wsl().args([
+            "--distribution",
+            &name,
+            "--cd",
+            "/",
+            "--exec",
+            "/usr/bin/find",
+            &path,
+            "-maxdepth",
+            "1",
+            "-type",
+            "f",
+            "-printf",
+            r"%s\t%f\0",
+        ]),
+        &c,
+        45,
+        16 * 1024 * 1024,
+    );
+    check(&c)?;
+    match files {
+        Ok((bytes, _, true)) => {
+            usage.files = bytes
+                .split(|&v| v == 0)
+                .filter_map(|row| {
+                    let (size, name) = std::str::from_utf8(row).ok()?.split_once('\t')?;
+                    Some((name.to_owned(), size.parse().ok()?))
+                })
+                .collect();
+            usage.files.sort_unstable_by_key(|r| std::cmp::Reverse(r.1));
+        }
+        _ => usage
+            .errors
+            .push_str("\nСписок файлов недоступен. Их объём включён в размер папки."),
+    }
+    Ok(usage)
+}
 #[derive(Serialize)]
 pub struct Docker {
     context: String,
@@ -343,37 +344,36 @@ pub async fn docker_usage(
     verbose: bool,
 ) -> Result<Docker, String> {
     let c = state.start(id)?;
-    work(move || {
-        let context = text(Command::new("docker").args(["context", "show"]), &c, 10)?;
-        let host = text(
-            Command::new("docker").args([
-                "context",
-                "inspect",
-                &context,
-                "--format",
-                "{{.Endpoints.docker.Host}}",
-            ]),
-            &c,
-            10,
-        )?;
-        if !(host.starts_with("unix:///") || host.starts_with("npipe:////./pipe/")) {
-            return Err("Выбран удалённый контекст Docker. Переключитесь на локальный".into());
-        }
-        let mut cmd = Command::new("docker");
-        cmd.env_remove("DOCKER_CONTEXT")
-            .env_remove("DOCKER_HOST")
-            .args(["--host", &host, "system", "df"]);
-        if verbose {
-            cmd.arg("--verbose");
-        } else {
-            cmd.args(["--format", "{{json .}}"]);
-        }
-        let output = text(&mut cmd, &c, 90).map_err(|e| {
-            format!("Docker недоступен. Проверьте запуск движка и права доступа.\n{e}")
-        })?;
-        Ok(Docker { context, output })
-    })
-    .await
+    work(move || docker_report(c, verbose)).await
+}
+fn docker_report(c: Cancel, verbose: bool) -> Result<Docker, String> {
+    let context = text(Command::new("docker").args(["context", "show"]), &c, 10)?;
+    let host = text(
+        Command::new("docker").args([
+            "context",
+            "inspect",
+            &context,
+            "--format",
+            "{{.Endpoints.docker.Host}}",
+        ]),
+        &c,
+        10,
+    )?;
+    if !(host.starts_with("unix:///") || host.starts_with("npipe:////./pipe/")) {
+        return Err("Выбран удалённый контекст Docker. Переключитесь на локальный".into());
+    }
+    let mut cmd = Command::new("docker");
+    cmd.env_remove("DOCKER_CONTEXT")
+        .env_remove("DOCKER_HOST")
+        .args(["--host", &host, "system", "df"]);
+    if verbose {
+        cmd.arg("--verbose");
+    } else {
+        cmd.args(["--format", "{{json .}}"]);
+    }
+    let output = text(&mut cmd, &c, 90)
+        .map_err(|e| format!("Docker недоступен. Проверьте запуск движка и права доступа.\n{e}"))?;
+    Ok(Docker { context, output })
 }
 #[cfg(test)]
 mod tests {
@@ -392,6 +392,43 @@ mod tests {
                 d.vhd.is_some()
             );
         }
+    }
+    #[test]
+    #[cfg(windows)]
+    #[ignore = "requires Ubuntu on WSL"]
+    fn live_linux() {
+        for path in ["/", "/etc"] {
+            let report =
+                linux_report(Cancel::default(), "Ubuntu".into(), path.into(), true).unwrap();
+            println!(
+                "Ubuntu {path} total={} folders={} files={} partial={}",
+                report.total,
+                report.rows.len(),
+                report.files.len(),
+                !report.errors.is_empty()
+            );
+            assert!(report.total > 0 && !report.rows.is_empty());
+            if path == "/etc" {
+                assert!(!report.files.is_empty());
+            }
+        }
+    }
+    #[test]
+    #[ignore = "requires local Docker"]
+    fn live_docker() {
+        let summary = docker_report(Cancel::default(), false).unwrap();
+        let mut count = 0;
+        for row in summary.output.lines() {
+            let row: serde_json::Value = serde_json::from_str(row).unwrap();
+            assert!(row["Type"].is_string() && row["Size"].is_string());
+            println!("{} {}", row["Type"], row["Size"]);
+            count += 1;
+        }
+        assert!(count >= 4);
+        let details = docker_report(Cancel::default(), true).unwrap();
+        assert_eq!(summary.context, details.context);
+        assert!(details.output.contains("Images space usage"));
+        println!("Docker details: {} lines", details.output.lines().count());
     }
     #[test]
     fn parses_wsl() {
