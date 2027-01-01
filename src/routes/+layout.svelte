@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, i18n } from '$lib/i18n.svelte';
   import '../app.css';
   import TitleBar from '$lib/components/TitleBar.svelte';
   import { osPlatform } from '$lib/stores';
@@ -8,6 +9,19 @@
   import { HardDrive, Terminal, Boxes } from '@lucide/svelte';
   import Environments from '$lib/components/Environments.svelte';
   import { invoke } from '@tauri-apps/api/core';
+  $effect(() => {
+    const lang = i18n.lang;
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    try {
+      localStorage.setItem('orbita.language', lang);
+    } catch {
+      /* Session-only when storage is disabled. */
+    }
+    invoke('set_language', { lang }).catch((e) => {
+      notes = [String(e)];
+    });
+  });
   let notes = $state<string[]>([]);
   onMount(() => {
     let pending = false;
@@ -54,7 +68,7 @@
   {#if $page.url.pathname !== '/history'}
     <nav class="row">
       <button class:active={source === 'disk'} onclick={() => (source = 'disk')}>
-        <HardDrive />Локально
+        <HardDrive />{t('local')}
       </button>
       {#if $osPlatform === 'windows'}<button
           class:active={source === 'WSL'}

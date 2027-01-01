@@ -1,0 +1,1304 @@
+{
+  "language": {
+    "en": "Language",
+    "ru": "Язык",
+    "ar": "اللغة",
+    "zh-CN": "语言"
+  },
+  "storage": {
+    "en": "Storage",
+    "ru": "Хранилище",
+    "ar": "التخزين",
+    "zh-CN": "存储"
+  },
+  "refresh": {
+    "en": "Refresh",
+    "ru": "Обновить",
+    "ar": "تحديث",
+    "zh-CN": "刷新"
+  },
+  "choose": {
+    "en": "Choose folder",
+    "ru": "Выбрать папку",
+    "ar": "اختر مجلدًا",
+    "zh-CN": "选择文件夹"
+  },
+  "scan": {
+    "en": "Scan",
+    "ru": "Сканирование",
+    "ar": "الفحص",
+    "zh-CN": "扫描"
+  },
+  "auto": {
+    "en": "Automatic",
+    "ru": "Автоматическое",
+    "ar": "تلقائي",
+    "zh-CN": "自动"
+  },
+  "full": {
+    "en": "Full",
+    "ru": "Полное",
+    "ar": "كامل",
+    "zh-CN": "完整扫描"
+  },
+  "serial": {
+    "en": "Sequential · HDD",
+    "ru": "Последовательное · HDD",
+    "ar": "متسلسل · HDD",
+    "zh-CN": "顺序扫描 · HDD"
+  },
+  "mft": {
+    "en": "NTFS · MFT index",
+    "ru": "NTFS · индекс MFT",
+    "ar": "NTFS · فهرس MFT",
+    "zh-CN": "NTFS · MFT 索引"
+  },
+  "fallback": {
+    "en": "Fallback · pdu",
+    "ru": "Резервный · pdu",
+    "ar": "احتياطي · pdu",
+    "zh-CN": "备用 · pdu"
+  },
+  "localDrive": {
+    "en": "Local disk",
+    "ru": "Локальный диск",
+    "ar": "قرص محلي",
+    "zh-CN": "本地磁盘"
+  },
+  "of": {
+    "en": "of",
+    "ru": "из",
+    "ar": "من",
+    "zh-CN": "/"
+  },
+  "free": {
+    "en": "Free",
+    "ru": "Свободно",
+    "ar": "متاح",
+    "zh-CN": "可用"
+  },
+  "loading": {
+    "en": "Loading…",
+    "ru": "Загрузка…",
+    "ar": "جارٍ التحميل…",
+    "zh-CN": "正在加载…"
+  },
+  "emptyDrives": {
+    "en": "No drives found",
+    "ru": "Диски не найдены",
+    "ar": "لم يُعثر على أقراص",
+    "zh-CN": "未找到磁盘"
+  },
+  "local": {
+    "en": "Local",
+    "ru": "Локально",
+    "ar": "محلي",
+    "zh-CN": "本地"
+  },
+  "drivesTitle": {
+    "en": "Drives and folders",
+    "ru": "Диски и папки",
+    "ar": "الأقراص والمجلدات",
+    "zh-CN": "磁盘和文件夹"
+  },
+  "drives": {
+    "en": "Drives",
+    "ru": "Диски",
+    "ar": "الأقراص",
+    "zh-CN": "磁盘"
+  },
+  "history": {
+    "en": "History",
+    "ru": "История",
+    "ar": "السجل",
+    "zh-CN": "历史记录"
+  },
+  "minimize": {
+    "en": "Minimize",
+    "ru": "Свернуть",
+    "ar": "تصغير",
+    "zh-CN": "最小化"
+  },
+  "maximize": {
+    "en": "Maximize or restore",
+    "ru": "Развернуть или восстановить",
+    "ar": "تكبير أو استعادة",
+    "zh-CN": "最大化或还原"
+  },
+  "close": {
+    "en": "Close",
+    "ru": "Закрыть",
+    "ar": "إغلاق",
+    "zh-CN": "关闭"
+  },
+  "save": {
+    "en": "Save snapshots",
+    "ru": "Сохранять снимки",
+    "ar": "حفظ اللقطات",
+    "zh-CN": "保存快照"
+  },
+  "clear": {
+    "en": "Clear",
+    "ru": "Очистить",
+    "ar": "مسح",
+    "zh-CN": "清空"
+  },
+  "retention": {
+    "en": "Paths, sizes and modification dates stay on this device. Orbita keeps up to 50 records and 512 MiB of compressed trees. Growth is measured against the previous snapshot of the same path.",
+    "ru": "Локально сохраняются пути, размеры и даты изменений. До 50 записей и 512 МиБ сжатых деревьев. Рост указан относительно предыдущего снимка того же пути.",
+    "ar": "تُحفظ المسارات والأحجام وتواريخ التعديل محليًا بحد أقصى 50 سجلًا و512 MiB للأشجار المضغوطة. يُقاس النمو مقارنة باللقطة السابقة للمسار نفسه.",
+    "zh-CN": "路径、大小和修改时间保存在本机。最多保留 50 条记录，压缩目录树上限为 512 MiB。增长量相对于同一路径的上一次快照计算。"
+  },
+  "alerts": {
+    "en": "Growth alerts",
+    "ru": "Уведомления о росте",
+    "ar": "تنبيهات النمو",
+    "zh-CN": "增长提醒"
+  },
+  "monitor": {
+    "en": "Orbita checks watched paths once a day while open. Click the bell on a snapshot to watch that folder.",
+    "ru": "Orbita проверяет выбранные пути раз в сутки, пока приложение открыто. Нажмите на колокольчик у снимка, чтобы следить за этой папкой.",
+    "ar": "يفحص Orbita المسارات المحددة مرة يوميًا أثناء تشغيله. اضغط على جرس اللقطة لمراقبة المجلد.",
+    "zh-CN": "Orbita 运行时每天检查一次所选路径。点击快照旁的铃铛即可监控该文件夹。"
+  },
+  "threshold": {
+    "en": "Threshold for new alerts",
+    "ru": "Порог для новых наблюдений",
+    "ar": "حد التنبيهات الجديدة",
+    "zh-CN": "新提醒阈值"
+  },
+  "gib": {
+    "en": "GiB",
+    "ru": "ГиБ",
+    "ar": "GiB",
+    "zh-CN": "GiB"
+  },
+  "disable": {
+    "en": "Disable",
+    "ru": "Отключить",
+    "ar": "تعطيل",
+    "zh-CN": "禁用"
+  },
+  "items": {
+    "en": "items",
+    "ru": "объектов",
+    "ar": "عنصر",
+    "zh-CN": "项"
+  },
+  "skipped": {
+    "en": "Skipped",
+    "ru": "Пропущено",
+    "ar": "تم تخطي",
+    "zh-CN": "已跳过"
+  },
+  "open": {
+    "en": "Open",
+    "ru": "Открыть",
+    "ar": "فتح",
+    "zh-CN": "打开"
+  },
+  "rescan": {
+    "en": "Rescan",
+    "ru": "Сканировать заново",
+    "ar": "إعادة الفحص",
+    "zh-CN": "重新扫描"
+  },
+  "unwatch": {
+    "en": "Stop watching",
+    "ru": "Отключить наблюдение",
+    "ar": "إيقاف المراقبة",
+    "zh-CN": "停止监控"
+  },
+  "watch": {
+    "en": "Watch for growth",
+    "ru": "Следить за ростом",
+    "ar": "مراقبة النمو",
+    "zh-CN": "监控增长"
+  },
+  "removeSnapshot": {
+    "en": "Delete snapshot",
+    "ru": "Удалить снимок",
+    "ar": "حذف اللقطة",
+    "zh-CN": "删除快照"
+  },
+  "noSnapshots": {
+    "en": "No snapshots yet",
+    "ru": "Снимков пока нет",
+    "ar": "لا توجد لقطات بعد",
+    "zh-CN": "暂无快照"
+  },
+  "clearHistory": {
+    "en": "Clear history?",
+    "ru": "Очистить историю?",
+    "ar": "مسح السجل؟",
+    "zh-CN": "清空历史记录？"
+  },
+  "clearWarning": {
+    "en": "All saved snapshots and watches will be deleted.",
+    "ru": "Все сохранённые снимки и наблюдения будут удалены.",
+    "ar": "ستُحذف كل اللقطات والمراقبات المحفوظة.",
+    "zh-CN": "将删除所有已保存的快照和监控设置。"
+  },
+  "cancel": {
+    "en": "Cancel",
+    "ru": "Отмена",
+    "ar": "إلغاء",
+    "zh-CN": "取消"
+  },
+  "trashError": {
+    "en": "Could not move to trash",
+    "ru": "Не удалось переместить в корзину",
+    "ar": "تعذر النقل إلى سلة المحذوفات",
+    "zh-CN": "无法移至回收站"
+  },
+  "trashed": {
+    "en": "Moved to trash",
+    "ru": "Перемещено в корзину",
+    "ar": "نُقل إلى سلة المحذوفات",
+    "zh-CN": "已移至回收站"
+  },
+  "exported": {
+    "en": "Export complete",
+    "ru": "Экспорт завершён",
+    "ar": "اكتمل التصدير",
+    "zh-CN": "导出完成"
+  },
+  "incomplete": {
+    "en": "Scan incomplete",
+    "ru": "Сканирование не завершено",
+    "ar": "لم يكتمل الفحص",
+    "zh-CN": "扫描未完成"
+  },
+  "toDrives": {
+    "en": "Back to drives",
+    "ru": "К дискам",
+    "ar": "العودة إلى الأقراص",
+    "zh-CN": "返回磁盘"
+  },
+  "retry": {
+    "en": "Retry",
+    "ru": "Повторить",
+    "ar": "إعادة المحاولة",
+    "zh-CN": "重试"
+  },
+  "preparing": {
+    "en": "Preparing index…",
+    "ru": "Подготовка индекса…",
+    "ar": "جارٍ إعداد الفهرس…",
+    "zh-CN": "正在准备索引…"
+  },
+  "cleanup": {
+    "en": "Free up space",
+    "ru": "Что освободить",
+    "ar": "تحرير مساحة",
+    "zh-CN": "释放空间"
+  },
+  "up": {
+    "en": "Up",
+    "ru": "Наверх",
+    "ar": "أعلى",
+    "zh-CN": "上一级"
+  },
+  "reveal": {
+    "en": "Show in folder",
+    "ru": "Показать в папке",
+    "ar": "عرض في المجلد",
+    "zh-CN": "在文件夹中显示"
+  },
+  "since": {
+    "en": "Since",
+    "ru": "С",
+    "ar": "منذ",
+    "zh-CN": "自"
+  },
+  "csv": {
+    "en": "Export CSV",
+    "ru": "Экспорт CSV",
+    "ar": "تصدير CSV",
+    "zh-CN": "导出 CSV"
+  },
+  "json": {
+    "en": "Export JSON",
+    "ru": "Экспорт JSON",
+    "ar": "تصدير JSON",
+    "zh-CN": "导出 JSON"
+  },
+  "searchIndex": {
+    "en": "Search entire index",
+    "ru": "Поиск по всему индексу",
+    "ar": "بحث في الفهرس بالكامل",
+    "zh-CN": "搜索整个索引"
+  },
+  "search": {
+    "en": "Search",
+    "ru": "Поиск",
+    "ar": "بحث",
+    "zh-CN": "搜索"
+  },
+  "filters": {
+    "en": "Filters",
+    "ru": "Фильтры",
+    "ar": "عوامل التصفية",
+    "zh-CN": "筛选"
+  },
+  "type": {
+    "en": "Type",
+    "ru": "Тип",
+    "ar": "النوع",
+    "zh-CN": "类型"
+  },
+  "all": {
+    "en": "All",
+    "ru": "Всё",
+    "ar": "الكل",
+    "zh-CN": "全部"
+  },
+  "files": {
+    "en": "Files",
+    "ru": "Файлы",
+    "ar": "الملفات",
+    "zh-CN": "文件"
+  },
+  "folders": {
+    "en": "Folders",
+    "ru": "Папки",
+    "ar": "المجلدات",
+    "zh-CN": "文件夹"
+  },
+  "size": {
+    "en": "Size",
+    "ru": "Размер",
+    "ar": "الحجم",
+    "zh-CN": "大小"
+  },
+  "from": {
+    "en": "From",
+    "ru": "От",
+    "ar": "من",
+    "zh-CN": "至少"
+  },
+  "unchanged": {
+    "en": "Days since last change",
+    "ru": "Дней без изменений",
+    "ar": "الأيام منذ آخر تعديل",
+    "zh-CN": "未修改天数"
+  },
+  "days": {
+    "en": "days",
+    "ru": "дней",
+    "ar": "يوم",
+    "zh-CN": "天"
+  },
+  "age": {
+    "en": "Age",
+    "ru": "Возраст",
+    "ar": "العمر",
+    "zh-CN": "时间"
+  },
+  "reset": {
+    "en": "Reset",
+    "ru": "Сбросить",
+    "ar": "إعادة ضبط",
+    "zh-CN": "重置"
+  },
+  "found": {
+    "en": "Matches",
+    "ru": "Найдено",
+    "ar": "النتائج",
+    "zh-CN": "匹配项"
+  },
+  "objects": {
+    "en": "Items",
+    "ru": "Объекты",
+    "ar": "العناصر",
+    "zh-CN": "项目"
+  },
+  "compared": {
+    "en": "Compared with",
+    "ru": "Сравнение с",
+    "ar": "مقارنة مع",
+    "zh-CN": "对比"
+  },
+  "noPrior": {
+    "en": "No previous full snapshot",
+    "ru": "Нет предыдущего полного снимка",
+    "ar": "لا توجد لقطة كاملة سابقة",
+    "zh-CN": "无上一次完整快照"
+  },
+  "change": {
+    "en": "Change",
+    "ru": "Изменение",
+    "ar": "التغيير",
+    "zh-CN": "变化"
+  },
+  "select": {
+    "en": "Select",
+    "ru": "Выбрать",
+    "ar": "تحديد",
+    "zh-CN": "选择"
+  },
+  "openFolder": {
+    "en": "Open folder",
+    "ru": "Открыть папку",
+    "ar": "فتح المجلد",
+    "zh-CN": "打开文件夹"
+  },
+  "noMatches": {
+    "en": "No matches",
+    "ru": "Совпадений нет",
+    "ar": "لا توجد نتائج",
+    "zh-CN": "无匹配项"
+  },
+  "noItems": {
+    "en": "No accessible items",
+    "ru": "Нет доступных объектов",
+    "ar": "لا توجد عناصر متاحة",
+    "zh-CN": "没有可访问的项目"
+  },
+  "protected": {
+    "en": "Protected",
+    "ru": "Защищено",
+    "ar": "محمي",
+    "zh-CN": "已保护"
+  },
+  "deselect": {
+    "en": "Deselect",
+    "ru": "Снять выбор",
+    "ar": "إلغاء التحديد",
+    "zh-CN": "取消选择"
+  },
+  "other": {
+    "en": "Other",
+    "ru": "Прочее",
+    "ar": "أخرى",
+    "zh-CN": "其他"
+  },
+  "grouped": {
+    "en": "Small items are grouped on the map. Find each one in the list.",
+    "ru": "Небольшие объекты объединены только на карте. Все доступны в списке.",
+    "ar": "تُجمع العناصر الصغيرة على الخريطة وتظهر منفردة في القائمة.",
+    "zh-CN": "小项目仅在图中合并，可在列表中逐个查看。"
+  },
+  "trash": {
+    "en": "Trash",
+    "ru": "Корзина",
+    "ar": "سلة المحذوفات",
+    "zh-CN": "回收站"
+  },
+  "clearSelection": {
+    "en": "Clear selection",
+    "ru": "Сбросить выбор",
+    "ar": "مسح التحديد",
+    "zh-CN": "清除选择"
+  },
+  "moveTrash": {
+    "en": "Move to trash",
+    "ru": "В корзину",
+    "ar": "نقل إلى السلة",
+    "zh-CN": "移至回收站"
+  },
+  "drop": {
+    "en": "Select items or drag them here",
+    "ru": "Отметьте объекты или перетащите их сюда",
+    "ar": "حدد العناصر أو اسحبها إلى هنا",
+    "zh-CN": "选择项目或拖到此处"
+  },
+  "details": {
+    "en": "Details",
+    "ru": "подробности",
+    "ar": "التفاصيل",
+    "zh-CN": "详情"
+  },
+  "confirmTrash": {
+    "en": "Move to trash?",
+    "ru": "Переместить в корзину?",
+    "ar": "نقل إلى سلة المحذوفات؟",
+    "zh-CN": "移至回收站？"
+  },
+  "trashWarning": {
+    "en": "Folders move as a whole. Orbita skips folders that contain protected or inaccessible items.",
+    "ru": "Папки будут перемещены целиком. Orbita пропустит их при обнаружении защищённых или недоступных объектов.",
+    "ar": "تُنقل المجلدات بالكامل. يتخطى Orbita المجلدات التي تضم عناصر محمية أو يتعذر الوصول إليها.",
+    "zh-CN": "文件夹将整体移动。Orbita 会跳过包含受保护或无法访问的项目的文件夹。"
+  },
+  "images": {
+    "en": "Images",
+    "ru": "Образы",
+    "ar": "الصور",
+    "zh-CN": "镜像"
+  },
+  "containers": {
+    "en": "Containers",
+    "ru": "Контейнеры",
+    "ar": "الحاويات",
+    "zh-CN": "容器"
+  },
+  "volumes": {
+    "en": "Volumes",
+    "ru": "Тома",
+    "ar": "وحدات التخزين",
+    "zh-CN": "数据卷"
+  },
+  "buildCache": {
+    "en": "Build cache",
+    "ru": "Кэш сборок",
+    "ar": "ذاكرة البناء المؤقتة",
+    "zh-CN": "构建缓存"
+  },
+  "distros": {
+    "en": "WSL distributions",
+    "ru": "Дистрибутивы WSL",
+    "ar": "توزيعات WSL",
+    "zh-CN": "WSL 发行版"
+  },
+  "readonly": {
+    "en": "Read only",
+    "ru": "Только просмотр",
+    "ar": "للقراءة فقط",
+    "zh-CN": "只读"
+  },
+  "reading": {
+    "en": "Reading data…",
+    "ru": "Чтение данных…",
+    "ar": "جارٍ قراءة البيانات…",
+    "zh-CN": "正在读取数据…"
+  },
+  "back": {
+    "en": "Back",
+    "ru": "Назад",
+    "ar": "رجوع",
+    "zh-CN": "返回"
+  },
+  "windowsDisk": {
+    "en": "On Windows disk",
+    "ru": "На диске Windows",
+    "ar": "على قرص Windows",
+    "zh-CN": "Windows 磁盘占用"
+  },
+  "excluded": {
+    "en": "Mounted drives excluded",
+    "ru": "Подключённые диски исключены",
+    "ar": "الأقراص المركّبة مستثناة",
+    "zh-CN": "已排除挂载的磁盘"
+  },
+  "more": {
+    "en": "More",
+    "ru": "Ещё",
+    "ar": "المزيد",
+    "zh-CN": "更多"
+  },
+  "logical": {
+    "en": "Logical size",
+    "ru": "логический размер",
+    "ar": "الحجم المنطقي",
+    "zh-CN": "逻辑大小"
+  },
+  "folderFiles": {
+    "en": "Files and directory overhead",
+    "ru": "Файлы и сама папка",
+    "ar": "الملفات والمجلد نفسه",
+    "zh-CN": "文件及目录本身"
+  },
+  "partial": {
+    "en": "Some data is unavailable",
+    "ru": "Часть данных недоступна",
+    "ar": "بعض البيانات غير متاحة",
+    "zh-CN": "部分数据不可用"
+  },
+  "running": {
+    "en": "Running",
+    "ru": "Запущен",
+    "ar": "قيد التشغيل",
+    "zh-CN": "运行中"
+  },
+  "stopped": {
+    "en": "Stopped",
+    "ru": "Остановлен",
+    "ar": "متوقف",
+    "zh-CN": "已停止"
+  },
+  "analyze": {
+    "en": "Analyze",
+    "ru": "Анализировать",
+    "ar": "تحليل",
+    "zh-CN": "分析"
+  },
+  "startAnalyze": {
+    "en": "Start and analyze",
+    "ru": "Запустить и анализировать",
+    "ar": "تشغيل وتحليل",
+    "zh-CN": "启动并分析"
+  },
+  "noDistro": {
+    "en": "No user distributions found.",
+    "ru": "Пользовательские дистрибутивы не найдены.",
+    "ar": "لم يُعثر على توزيعات للمستخدم.",
+    "zh-CN": "未找到用户发行版。"
+  },
+  "linuxNote": {
+    "en": "Linux usage is measured separately from the virtual disk. See the Docker tab for Docker data.",
+    "ru": "Размеры внутри Linux учитываются отдельно от виртуального диска. Данные Docker доступны в соседней вкладке.",
+    "ar": "يُحسب استخدام Linux بشكل منفصل عن القرص الافتراضي. راجع علامة تبويب Docker لبياناته.",
+    "zh-CN": "Linux 内部用量与虚拟磁盘分别统计。请在 Docker 选项卡查看 Docker 数据。"
+  },
+  "dockerTotal": {
+    "en": "Docker category total",
+    "ru": "Сумма категорий Docker",
+    "ar": "مجموع فئات Docker",
+    "zh-CN": "Docker 分类总计"
+  },
+  "category": {
+    "en": "Category",
+    "ru": "Категория",
+    "ar": "الفئة",
+    "zh-CN": "类别"
+  },
+  "total": {
+    "en": "Total",
+    "ru": "Всего",
+    "ar": "الإجمالي",
+    "zh-CN": "总计"
+  },
+  "active": {
+    "en": "Active",
+    "ru": "Активно",
+    "ar": "نشط",
+    "zh-CN": "活跃"
+  },
+  "reclaimable": {
+    "en": "Reclaimable",
+    "ru": "К освобождению",
+    "ar": "قابل للاسترداد",
+    "zh-CN": "可回收"
+  },
+  "dockerNote": {
+    "en": "Docker estimates include shared layers. Actual space freed on the host may differ. Volumes may contain databases.",
+    "ru": "Оценка Docker включает общие слои. Объём освобождённого места на диске хоста может отличаться. В томах могут храниться базы данных.",
+    "ar": "تشمل تقديرات Docker الطبقات المشتركة. قد تختلف المساحة المحررة على المضيف. قد تضم وحدات التخزين قواعد بيانات.",
+    "zh-CN": "Docker 的估算包括共享层。主机实际释放的空间可能不同。数据卷中可能存有数据库。"
+  },
+  "contextChanged": {
+    "en": "Docker context changed. Refresh the summary.",
+    "ru": "Контекст изменился. Обновите сводку.",
+    "ar": "تغيّر سياق Docker. حدّث الملخص.",
+    "zh-CN": "Docker 上下文已更改，请刷新概览。"
+  },
+  "dockerDetails": {
+    "en": "Image, container, volume and cache details",
+    "ru": "Подробно об образах, контейнерах, томах и кэше",
+    "ar": "تفاصيل الصور والحاويات ووحدات التخزين وذاكرة التخزين المؤقتة",
+    "zh-CN": "镜像、容器、数据卷和缓存详情"
+  },
+  "dev": {
+    "en": "Development",
+    "ru": "Разработка",
+    "ar": "التطوير",
+    "zh-CN": "开发"
+  },
+  "copies": {
+    "en": "Duplicates",
+    "ru": "Дубликаты",
+    "ar": "الملفات المكررة",
+    "zh-CN": "重复文件"
+  },
+  "minSize": {
+    "en": "Minimum size",
+    "ru": "Минимальный размер",
+    "ar": "الحد الأدنى للحجم",
+    "zh-CN": "最小大小"
+  },
+  "compare": {
+    "en": "Compare contents",
+    "ru": "Сравнить содержимое",
+    "ar": "مقارنة المحتوى",
+    "zh-CN": "比较内容"
+  },
+  "hashNote": {
+    "en": "Reading file contents can take time. Links to the same file count once.",
+    "ru": "Чтение содержимого может занять время. Ссылки на один и тот же файл учитываются один раз.",
+    "ar": "قد تستغرق قراءة المحتوى وقتًا. تُحسب الروابط إلى الملف نفسه مرة واحدة.",
+    "zh-CN": "读取文件内容可能需要一些时间。同一文件的多个链接仅计算一次。"
+  },
+  "analyzing": {
+    "en": "Analyzing…",
+    "ru": "Анализ…",
+    "ar": "جارٍ التحليل…",
+    "zh-CN": "正在分析…"
+  },
+  "duplicateSize": {
+    "en": "Extra copies",
+    "ru": "Объём повторных копий",
+    "ar": "حجم النسخ الإضافية",
+    "zh-CN": "重复副本大小"
+  },
+  "reviewSize": {
+    "en": "To review",
+    "ru": "К проверке",
+    "ar": "للمراجعة",
+    "zh-CN": "待检查"
+  },
+  "logicalNote": {
+    "en": "Logical size shown. Actual space freed may differ.",
+    "ru": "Это логический размер, объём освобождённого места может отличаться.",
+    "ar": "هذا هو الحجم المنطقي. قد تختلف المساحة المحررة فعليًا.",
+    "zh-CN": "此处为逻辑大小，实际释放的空间可能不同。"
+  },
+  "showing": {
+    "en": "Showing the first",
+    "ru": "Показаны первые",
+    "ar": "المعروض أول",
+    "zh-CN": "仅显示前"
+  },
+  "readErrors": {
+    "en": "Read errors",
+    "ru": "Ошибки чтения",
+    "ar": "أخطاء القراءة",
+    "zh-CN": "读取错误"
+  },
+  "projects": {
+    "en": "By project",
+    "ru": "По проектам",
+    "ar": "حسب المشروع",
+    "zh-CN": "按项目"
+  },
+  "regenerated": {
+    "en": "Rebuildable",
+    "ru": "Восстанавливается",
+    "ar": "قابل لإعادة الإنشاء",
+    "zh-CN": "可重新生成"
+  },
+  "review": {
+    "en": "Review",
+    "ru": "Проверить",
+    "ar": "مراجعة",
+    "zh-CN": "检查"
+  },
+  "noResults": {
+    "en": "No eligible items",
+    "ru": "Подходящих объектов нет",
+    "ar": "لا توجد عناصر مطابقة",
+    "zh-CN": "没有符合条件的项目"
+  },
+  "showMore": {
+    "en": "Show more",
+    "ru": "Показать ещё",
+    "ar": "عرض المزيد",
+    "zh-CN": "显示更多"
+  },
+  "treemap": {
+    "en": "Treemap",
+    "ru": "Прямоугольная карта",
+    "ar": "خريطة شجرية",
+    "zh-CN": "矩形树图"
+  },
+  "distribution": {
+    "en": "Size distribution",
+    "ru": "Распределение размера",
+    "ar": "توزيع الحجم",
+    "zh-CN": "大小分布"
+  },
+  "levelUp": {
+    "en": "Up one level",
+    "ru": "На уровень выше",
+    "ar": "المستوى الأعلى",
+    "zh-CN": "上一级"
+  },
+  "counted": {
+    "en": "Measured",
+    "ru": "Учтено",
+    "ar": "المحسوب",
+    "zh-CN": "已统计"
+  },
+  "unavailable": {
+    "en": "Folder unavailable",
+    "ru": "Папка недоступна",
+    "ar": "المجلد غير متاح",
+    "zh-CN": "文件夹不可用"
+  },
+  "ordinary": {
+    "en": "Choose a regular folder",
+    "ru": "Выберите обычную папку",
+    "ar": "اختر مجلدًا عاديًا",
+    "zh-CN": "请选择普通文件夹"
+  },
+  "pduStart": {
+    "en": "Starting the pdu fallback scanner…",
+    "ru": "Запущен резервный сканер pdu…",
+    "ar": "جارٍ بدء الفحص الاحتياطي باستخدام pdu…",
+    "zh-CN": "正在启动备用扫描器 pdu…"
+  },
+  "pduFormat": {
+    "en": "Invalid pdu output",
+    "ru": "Ошибка формата pdu",
+    "ar": "مخرجات pdu غير صالحة",
+    "zh-CN": "pdu 输出格式无效"
+  },
+  "pduMode": {
+    "en": "pdu · fallback",
+    "ru": "pdu · резервный",
+    "ar": "pdu · احتياطي",
+    "zh-CN": "pdu · 备用"
+  },
+  "pduPath": {
+    "en": "Invalid pdu path",
+    "ru": "Некорректный путь pdu",
+    "ar": "مسار pdu غير صالح",
+    "zh-CN": "pdu 路径无效"
+  },
+  "snapshot": {
+    "en": "Snapshot · read only",
+    "ru": "Снимок · только чтение",
+    "ar": "لقطة · للقراءة فقط",
+    "zh-CN": "快照 · 只读"
+  },
+  "missingSnapshot": {
+    "en": "Missing snapshot",
+    "ru": "Нет снимка",
+    "ar": "اللقطة مفقودة",
+    "zh-CN": "缺少快照"
+  },
+  "missingThreshold": {
+    "en": "Missing threshold",
+    "ru": "Нет порога",
+    "ar": "الحد مفقود",
+    "zh-CN": "缺少阈值"
+  },
+  "missingPath": {
+    "en": "Missing path",
+    "ru": "Нет пути",
+    "ar": "المسار مفقود",
+    "zh-CN": "缺少路径"
+  },
+  "unknown": {
+    "en": "Unknown command",
+    "ru": "Неизвестная команда",
+    "ar": "أمر غير معروف",
+    "zh-CN": "未知命令"
+  },
+  "growthFailed": {
+    "en": "Could not check growth",
+    "ru": "не удалось проверить рост",
+    "ar": "تعذر التحقق من النمو",
+    "zh-CN": "无法检查增长"
+  },
+  "growthTitle": {
+    "en": "Orbita · Folder growth",
+    "ru": "Orbita · рост папки",
+    "ar": "Orbita · نمو المجلد",
+    "zh-CN": "Orbita · 文件夹增长"
+  },
+  "rustBuild": {
+    "en": "Rust · Build output",
+    "ru": "Rust · сборки",
+    "ar": "Rust · ملفات البناء",
+    "zh-CN": "Rust · 构建产物"
+  },
+  "rustNote": {
+    "en": "Check Cargo.toml and your files. You will need to rebuild.",
+    "ru": "Проверьте Cargo.toml и собственные файлы. Сборку придётся повторить.",
+    "ar": "تحقق من Cargo.toml وملفاتك. ستحتاج إلى إعادة البناء.",
+    "zh-CN": "检查 Cargo.toml 和个人文件。之后需要重新构建。"
+  },
+  "nodeDeps": {
+    "en": "Node.js · Dependencies",
+    "ru": "Node.js · зависимости",
+    "ar": "Node.js · التبعيات",
+    "zh-CN": "Node.js · 依赖"
+  },
+  "nodeNote": {
+    "en": "Check the lockfile and local changes before reinstalling packages.",
+    "ru": "Проверьте lock-файл и локальные изменения перед переустановкой пакетов.",
+    "ar": "راجع ملف القفل والتغييرات المحلية قبل إعادة تثبيت الحزم.",
+    "zh-CN": "重新安装包前请检查锁文件和本地更改。"
+  },
+  "pythonCode": {
+    "en": "Python · Bytecode",
+    "ru": "Python · байткод",
+    "ar": "Python · الشيفرة البايتية",
+    "zh-CN": "Python · 字节码"
+  },
+  "pythonNote": {
+    "en": "Python regenerates the bytecode.",
+    "ru": "Интерпретатор создаст байткод заново.",
+    "ar": "سيعيد Python إنشاء الشيفرة البايتية.",
+    "zh-CN": "Python 会重新生成字节码。"
+  },
+  "pythonEnv": {
+    "en": "Python · Environment",
+    "ru": "Python · окружение",
+    "ar": "Python · البيئة",
+    "zh-CN": "Python · 环境"
+  },
+  "envNote": {
+    "en": "You need a dependency list to recreate this environment.",
+    "ru": "Для восстановления нужен список зависимостей.",
+    "ar": "تحتاج إلى قائمة التبعيات لإعادة إنشاء هذه البيئة.",
+    "zh-CN": "重新创建此环境需要依赖列表。"
+  },
+  "devStore": {
+    "en": "Developer storage",
+    "ru": "Хранилище разработчика",
+    "ar": "تخزين المطور",
+    "zh-CN": "开发工具存储"
+  },
+  "devNote": {
+    "en": "May contain settings, tokens and local packages. Review individual caches.",
+    "ru": "Может содержать конфигурацию, токены и локальные пакеты. Проверьте вложенные кэши.",
+    "ar": "قد يتضمن إعدادات ورموز وصول وحزمًا محلية. راجع كل ذاكرة مؤقتة على حدة.",
+    "zh-CN": "可能包含配置、令牌和本地包。请逐个检查缓存。"
+  },
+  "packageCache": {
+    "en": "Package cache",
+    "ru": "Кэш пакетов",
+    "ar": "ذاكرة الحزم المؤقتة",
+    "zh-CN": "软件包缓存"
+  },
+  "packageNote": {
+    "en": "Check with your package manager. Projects may share this cache.",
+    "ru": "Проверьте через менеджер пакетов. Кэш может быть общим для нескольких проектов.",
+    "ar": "راجع مدير الحزم. قد تتشارك المشاريع هذه الذاكرة المؤقتة.",
+    "zh-CN": "请使用包管理器检查。多个项目可能共用此缓存。"
+  },
+  "buildOutput": {
+    "en": "Project builds",
+    "ru": "Сборки проектов",
+    "ar": "ملفات بناء المشاريع",
+    "zh-CN": "项目构建产物"
+  },
+  "buildNote": {
+    "en": "Make sure the sources are available and the project can be rebuilt.",
+    "ru": "Проверьте наличие исходников и возможность повторной сборки.",
+    "ar": "تأكد من توفر المصادر وإمكانية إعادة بناء المشروع.",
+    "zh-CN": "请确保源代码可用且项目可重新构建。"
+  },
+  "temp": {
+    "en": "Temporary and deleted files",
+    "ru": "Временные и удалённые файлы",
+    "ar": "الملفات المؤقتة والمحذوفة",
+    "zh-CN": "临时和已删除文件"
+  },
+  "tempNote": {
+    "en": "Use system cleanup tools. Some files may be open or recoverable.",
+    "ru": "Используйте средства очистки системы. Здесь могут быть открытые или восстанавливаемые файлы.",
+    "ar": "استخدم أدوات تنظيف النظام. قد تكون بعض الملفات مفتوحة أو قابلة للاستعادة.",
+    "zh-CN": "请使用系统清理工具。部分文件可能正在使用或仍可恢复。"
+  },
+  "graphics": {
+    "en": "Graphics cache",
+    "ru": "Кэш графики",
+    "ar": "ذاكرة الرسومات المؤقتة",
+    "zh-CN": "图形缓存"
+  },
+  "graphicsNote": {
+    "en": "Close games and apps. The cache rebuilds on the next launch.",
+    "ru": "Закройте игры и приложения. Кэш создастся при следующем запуске.",
+    "ar": "أغلق الألعاب والتطبيقات. سيُعاد إنشاء الذاكرة المؤقتة عند التشغيل التالي.",
+    "zh-CN": "请关闭游戏和应用。下次启动时会重建缓存。"
+  },
+  "downloads": {
+    "en": "Downloads",
+    "ru": "Загрузки",
+    "ar": "التنزيلات",
+    "zh-CN": "下载"
+  },
+  "downloadsNote": {
+    "en": "Check old installers and archives. These may be your only copies.",
+    "ru": "Проверьте старые установщики и архивы. Здесь могут быть единственные копии.",
+    "ar": "راجع ملفات التثبيت والأرشيفات القديمة. ربما تكون النسخ الوحيدة لديك.",
+    "zh-CN": "检查旧安装包和压缩文件。这可能是仅有的副本。"
+  },
+  "virtual": {
+    "en": "Virtual disks",
+    "ru": "Виртуальные диски",
+    "ar": "الأقراص الافتراضية",
+    "zh-CN": "虚拟磁盘"
+  },
+  "virtualNote": {
+    "en": "Inspect contents in WSL, Docker or your virtual machine manager.",
+    "ru": "Проверьте содержимое через WSL, Docker или менеджер виртуальных машин.",
+    "ar": "افحص المحتوى باستخدام WSL أو Docker أو مدير الأجهزة الافتراضية.",
+    "zh-CN": "请通过 WSL、Docker 或虚拟机管理器查看内容。"
+  },
+  "dumps": {
+    "en": "Crash dumps",
+    "ru": "Дампы ошибок",
+    "ar": "ملفات تفريغ الأعطال",
+    "zh-CN": "崩溃转储"
+  },
+  "dumpNote": {
+    "en": "These may help diagnose crashes.",
+    "ru": "Могут понадобиться для диагностики сбоев.",
+    "ar": "قد تفيد في تشخيص الأعطال.",
+    "zh-CN": "这些文件可能有助于诊断崩溃。"
+  },
+  "archives": {
+    "en": "Archives and disk images",
+    "ru": "Архивы и образы",
+    "ar": "الأرشيفات وصور الأقراص",
+    "zh-CN": "压缩包和磁盘映像"
+  },
+  "archiveNote": {
+    "en": "Check the file’s purpose and make sure you have another copy.",
+    "ru": "Проверьте назначение файла и наличие другой копии.",
+    "ar": "تحقق من الغرض من الملف وتوفر نسخة أخرى.",
+    "zh-CN": "请确认文件用途并检查是否还有其他副本。"
+  },
+  "large": {
+    "en": "Large files",
+    "ru": "Крупные файлы",
+    "ar": "الملفات الكبيرة",
+    "zh-CN": "大文件"
+  },
+  "largeNote": {
+    "en": "Large files may still be important.",
+    "ru": "Размер сам по себе не означает, что файл больше не нужен.",
+    "ar": "قد تظل الملفات الكبيرة مهمة.",
+    "zh-CN": "大文件也可能仍然重要。"
+  },
+  "fileChanged": {
+    "en": "File changed",
+    "ru": "Файл изменился",
+    "ar": "تغيّر الملف",
+    "zh-CN": "文件已更改"
+  },
+  "matchGroup": {
+    "en": "Match group",
+    "ru": "Совпадение",
+    "ar": "مجموعة التطابق",
+    "zh-CN": "重复组"
+  },
+  "duplicateNote": {
+    "en": "Size and SHA-256 match. Keep at least one copy.",
+    "ru": "Совпадают размер и SHA-256. Сохраните хотя бы одну копию.",
+    "ar": "يتطابق الحجم وSHA-256. احتفظ بنسخة واحدة على الأقل.",
+    "zh-CN": "大小和 SHA-256 一致。请至少保留一个副本。"
+  },
+  "scanFirst": {
+    "en": "Run a new scan to compare files",
+    "ru": "Для сравнения файлов выполните новое сканирование",
+    "ar": "أجرِ فحصًا جديدًا لمقارنة الملفات",
+    "zh-CN": "请重新扫描以比较文件"
+  },
+  "folderMissing": {
+    "en": "Folder not found",
+    "ru": "Папка не найдена",
+    "ar": "لم يُعثر على المجلد",
+    "zh-CN": "未找到文件夹"
+  },
+  "itemMissing": {
+    "en": "Item not found",
+    "ru": "Объект не найден",
+    "ar": "لم يُعثر على العنصر",
+    "zh-CN": "未找到项目"
+  },
+  "cannotTrash": {
+    "en": "Removal unavailable",
+    "ru": "Удаление недоступно",
+    "ar": "الإزالة غير متاحة",
+    "zh-CN": "无法删除"
+  },
+  "emptyIndex": {
+    "en": "Empty index",
+    "ru": "Пустой индекс",
+    "ar": "الفهرس فارغ",
+    "zh-CN": "索引为空"
+  },
+  "corrupt": {
+    "en": "Corrupt index",
+    "ru": "Повреждён индекс",
+    "ar": "الفهرس تالف",
+    "zh-CN": "索引已损坏"
+  },
+  "overflow": {
+    "en": "Size overflow",
+    "ru": "Слишком большой объём",
+    "ar": "الحجم يتجاوز الحد",
+    "zh-CN": "大小超出范围"
+  },
+  "cancelled": {
+    "en": "Scan canceled",
+    "ru": "Сканирование отменено",
+    "ar": "أُلغي الفحص",
+    "zh-CN": "扫描已取消"
+  },
+  "encoding": {
+    "en": "Name is not valid UTF-8",
+    "ru": "имя не в UTF-8",
+    "ar": "الاسم بترميز UTF-8 غير صالح",
+    "zh-CN": "名称不是有效的 UTF-8"
+  },
+  "absolute": {
+    "en": "Enter an absolute path",
+    "ru": "Укажите абсолютный путь",
+    "ar": "أدخل مسارًا مطلقًا",
+    "zh-CN": "请输入绝对路径"
+  },
+  "regular": {
+    "en": "Choose a regular folder or drive",
+    "ru": "Выберите обычную папку или диск",
+    "ar": "اختر مجلدًا أو قرصًا عاديًا",
+    "zh-CN": "请选择普通文件夹或磁盘"
+  },
+  "parallel": {
+    "en": "Rust · Parallel",
+    "ru": "Rust · параллельный",
+    "ar": "Rust · متوازٍ",
+    "zh-CN": "Rust · 并行"
+  },
+  "sequential": {
+    "en": "Rust · Sequential",
+    "ru": "Rust · последовательный",
+    "ar": "Rust · متسلسل",
+    "zh-CN": "Rust · 顺序"
+  },
+  "stale": {
+    "en": "Results expired. Scan again.",
+    "ru": "Результат устарел. Повторите сканирование",
+    "ar": "انتهت صلاحية النتائج. أعد الفحص.",
+    "zh-CN": "结果已过期，请重新扫描。"
+  },
+  "saving": {
+    "en": "Preparing snapshot…",
+    "ru": "Подготовка снимка…",
+    "ar": "جارٍ إعداد اللقطة…",
+    "zh-CN": "正在准备快照…"
+  },
+  "saveFailed": {
+    "en": "Snapshot not saved",
+    "ru": "Снимок не сохранён",
+    "ar": "لم تُحفظ اللقطة",
+    "zh-CN": "快照未保存"
+  },
+  "outside": {
+    "en": "Path is protected or outside the scan",
+    "ru": "Путь защищён или находится за пределами сканирования",
+    "ar": "المسار محمي أو خارج نطاق الفحص",
+    "zh-CN": "路径受保护或超出扫描范围"
+  },
+  "links": {
+    "en": "Links and reparse points are protected",
+    "ru": "Ссылки и точки повторного анализа защищены",
+    "ar": "الروابط ونقاط إعادة التحليل محمية",
+    "zh-CN": "链接和重分析点受保护"
+  },
+  "itemChanged": {
+    "en": "Item changed. Refresh the results.",
+    "ru": "Объект изменился. Обновите результаты",
+    "ar": "تغيّر العنصر. حدّث النتائج.",
+    "zh-CN": "项目已更改，请刷新结果。"
+  },
+  "lockedPath": {
+    "en": "Protected path",
+    "ru": "Защищённый путь",
+    "ar": "مسار محمي",
+    "zh-CN": "受保护路径"
+  },
+  "nested": {
+    "en": "Nested volume",
+    "ru": "Вложенный том",
+    "ar": "وحدة تخزين متداخلة",
+    "zh-CN": "嵌套卷"
+  },
+  "lockedChild": {
+    "en": "Protected item inside",
+    "ru": "Внутри защищённый объект",
+    "ar": "يوجد عنصر محمي بالداخل",
+    "zh-CN": "包含受保护项目"
+  },
+  "sizeChanged": {
+    "en": "Folder size changed. Refresh the results.",
+    "ru": "Объём папки изменился. Обновите результаты",
+    "ar": "تغيّر حجم المجلد. حدّث النتائج.",
+    "zh-CN": "文件夹大小已更改，请刷新结果。"
+  },
+  "tooBig": {
+    "en": "Response too large. Choose a smaller folder.",
+    "ru": "Слишком большой ответ. Выберите меньшую папку",
+    "ar": "الاستجابة كبيرة جدًا. اختر مجلدًا أصغر.",
+    "zh-CN": "响应过大，请选择较小的文件夹。"
+  },
+  "stdout": {
+    "en": "Standard output unavailable",
+    "ru": "Нет stdout",
+    "ar": "المخرجات القياسية غير متاحة",
+    "zh-CN": "标准输出不可用"
+  },
+  "stderr": {
+    "en": "Standard error unavailable",
+    "ru": "Нет stderr",
+    "ar": "مخرجات الخطأ القياسية غير متاحة",
+    "zh-CN": "标准错误输出不可用"
+  },
+  "timeout": {
+    "en": "Request timed out",
+    "ru": "Время ожидания истекло",
+    "ar": "انتهت مهلة الطلب",
+    "zh-CN": "请求超时"
+  },
+  "readFailed": {
+    "en": "Could not read the result",
+    "ru": "Ошибка чтения результата",
+    "ar": "تعذرت قراءة النتيجة",
+    "zh-CN": "无法读取结果"
+  },
+  "diagnostics": {
+    "en": "Could not read diagnostics",
+    "ru": "Ошибка диагностики",
+    "ar": "تعذرت قراءة معلومات التشخيص",
+    "zh-CN": "无法读取诊断信息"
+  },
+  "folderRead": {
+    "en": "Could not read the folder.",
+    "ru": "Не удалось прочитать папку.",
+    "ar": "تعذرت قراءة المجلد.",
+    "zh-CN": "无法读取文件夹。"
+  },
+  "wslWindows": {
+    "en": "WSL is available on Windows",
+    "ru": "WSL доступна в Windows",
+    "ar": "يتوفر WSL على Windows",
+    "zh-CN": "WSL 仅适用于 Windows"
+  },
+  "distroMissing": {
+    "en": "Distribution unavailable",
+    "ru": "Дистрибутив недоступен",
+    "ar": "التوزيعة غير متاحة",
+    "zh-CN": "发行版不可用"
+  },
+  "distroStopped": {
+    "en": "Distribution stopped. Refresh the list and confirm startup.",
+    "ru": "Дистрибутив остановлен. Обновите список и подтвердите запуск",
+    "ar": "توقفت التوزيعة. حدّث القائمة وأكد التشغيل.",
+    "zh-CN": "发行版已停止，请刷新列表并确认启动。"
+  },
+  "mount": {
+    "en": "Mount point unavailable",
+    "ru": "Недоступная точка монтирования",
+    "ar": "نقطة التركيب غير متاحة",
+    "zh-CN": "挂载点不可用"
+  },
+  "filesMissing": {
+    "en": "File list unavailable. File sizes are included in the folder total.",
+    "ru": "Список файлов недоступен. Их объём включён в размер папки.",
+    "ar": "قائمة الملفات غير متاحة. يشمل حجم المجلد أحجام الملفات.",
+    "zh-CN": "无法获取文件列表。文件大小已计入文件夹总量。"
+  },
+  "remote": {
+    "en": "Remote Docker context selected. Switch to a local context.",
+    "ru": "Выбран удалённый контекст Docker. Переключитесь на локальный",
+    "ar": "تم تحديد سياق Docker بعيد. اختر سياقًا محليًا.",
+    "zh-CN": "当前为远程 Docker 上下文，请切换至本地。"
+  },
+  "dockerDown": {
+    "en": "Docker unavailable. Check engine status and permissions.",
+    "ru": "Docker недоступен. Проверьте запуск движка и права доступа.",
+    "ar": "Docker غير متاح. تحقق من حالة المحرك والأذونات.",
+    "zh-CN": "Docker 不可用，请检查引擎状态和权限。"
+  },
+  "readingMft": {
+    "en": "Reading MFT directories…",
+    "ru": "Чтение каталогов MFT…",
+    "ar": "جارٍ قراءة مجلدات MFT…",
+    "zh-CN": "正在读取 MFT 目录…"
+  }
+}

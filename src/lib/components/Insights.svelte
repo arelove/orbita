@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, reportLabel } from '$lib/i18n.svelte';
   import { invoke } from '@tauri-apps/api/core';
   import { onDestroy, onMount } from 'svelte';
   import { X, LoaderCircle, ChevronRight } from '@lucide/svelte';
@@ -19,11 +20,11 @@
     min = $state(1048576),
     limit = $state(60),
     modal: HTMLDialogElement;
-  const modes = [
-    ['clean', 'Что освободить'],
-    ['dev', 'Разработка'],
-    ['copies', 'Дубликаты'],
-  ];
+  const modes = $derived([
+    ['clean', t('cleanup')],
+    ['dev', t('dev')],
+    ['copies', t('copies')],
+  ]);
   const projects = $derived.by(() => {
     const map = new Map<string, number>();
     if (kind === 'dev')
@@ -68,41 +69,42 @@
         >
           {title}
         </button>{/each}
-      <button class="ml-auto" title="Закрыть" onclick={close}><X /></button>
+      <button class="ms-auto" title={t('close')} onclick={close}><X /></button>
     </div>
     {#if kind === 'copies'}
       <div class="row wrap">
         <select
           disabled={busy}
-          aria-label="Минимальный размер"
+          aria-label={t('minSize')}
           bind:value={min}
           onchange={() => (report = null)}
         >
-          {#each [1, 1048576, 10485760, 104857600] as n}<option value={n}>От {bytes(n)}</option>{/each}
+          {#each [1, 1048576, 10485760, 104857600] as n}<option value={n}>
+              {t('from')}
+              {bytes(n)}
+            </option>{/each}
         </select>
-        <button class="primary" disabled={busy} onclick={load}>Сравнить содержимое</button>
+        <button class="primary" disabled={busy} onclick={load}>{t('compare')}</button>
       </div>
       <small>
-        Чтение содержимого может занять время. Ссылки на один и тот же файл учитываются один раз.
+        {t('hashNote')}
       </small>
     {/if}
     {#if busy}<div class="row">
-        <LoaderCircle class="spin" />Анализ…<button onclick={cancel}>Отменить</button>
+        <LoaderCircle class="spin" />{t('analyzing')}<button onclick={cancel}>{t('cancel')}</button>
       </div>{/if}
     {#if error}<p class="error">{error}</p>{/if}
     {#if report}
-      <h2>{kind === 'copies' ? 'Объём повторных копий' : 'К проверке'} · {bytes(report.bytes)}</h2>
+      <h2>{kind === 'copies' ? t('duplicateSize') : t('reviewSize')} · {bytes(report.bytes)}</h2>
       <small>
-        Объектов: {report.total}. Это логический размер, объём освобождённого места может отличаться. {report.total >
-        report.rows.length
-          ? 'Показаны первые ' + report.rows.length + '.'
-          : ''}
+        {t('objects')} · {report.total}. {t('logicalNote')}
+        {report.total > report.rows.length ? t('showing') + ' ' + report.rows.length + '.' : ''}
       </small>
       {#if report.errors.length}<details>
-          <summary>Ошибки чтения</summary>{#each report.errors as e}<p>{e}</p>{/each}
+          <summary>{t('readErrors')}</summary>{#each report.errors as e}<p>{e}</p>{/each}
         </details>{/if}
       {#if projects.length}<details>
-          <summary>По проектам · {projects.length}</summary>{#each projects as [project, sum]}<p
+          <summary>{t('projects')} · {projects.length}</summary>{#each projects as [project, sum]}<p
               class="row"
             >
               <span class="grow">{project}</span>{bytes(sum)}
@@ -111,18 +113,22 @@
       {#each report.rows.slice(0, limit) as r}
         <button class="finding" onclick={() => select(r.item)}>
           <div class="stack grow">
-            <div class="row"><b class="grow">{r.category}</b>{bytes(r.item.size)}<ChevronRight /></div>
-            <span>{r.item.path}</span>
+            <div class="row">
+              <b class="grow">{reportLabel(r.category)}</b>{bytes(r.item.size)}<ChevronRight />
+            </div>
+            <span><bdi dir="ltr">{r.item.path}</bdi></span>
             <small>
               <b style:color={['#70dec4', '#ffc479', '#ffa9b7'][r.risk]}>
-                {['Восстанавливается', 'Проверить', 'Защищено'][r.risk]}
+                {[t('regenerated'), t('review'), t('protected')][r.risk]}
               </b>
-              · {r.item.stamp ? date(r.item.stamp / 1000) : ''} · {r.why}
+              · {r.item.stamp ? date(r.item.stamp / 1000) : ''} · {reportLabel(r.why)}
             </small>
           </div>
         </button>
-      {:else}<p>Подходящих объектов нет</p>{/each}
-      {#if report.rows.length > limit}<button onclick={() => (limit += 60)}>Показать ещё</button>{/if}
+      {:else}<p>{t('noResults')}</p>{/each}
+      {#if report.rows.length > limit}<button onclick={() => (limit += 60)}>
+          {t('showMore')}
+        </button>{/if}
     {/if}
   </div>
 </dialog>
@@ -134,7 +140,7 @@
     overflow: auto;
   }
   .finding {
-    text-align: left;
+    text-align: start;
     padding: 12px;
     overflow-wrap: anywhere;
     background: var(--base);

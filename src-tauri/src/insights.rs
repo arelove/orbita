@@ -1,3 +1,4 @@
+use crate::locale::tr;
 use crate::{safety, scan::*, view::Item};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
@@ -28,48 +29,35 @@ type Rule = (&'static str, u8, &'static str, bool);
 fn classify(n: &Node, parent: &str) -> Option<Rule> {
     let name = n.name.to_lowercase();
     let rule = if n.dir {
-        match name.as_str(){
-    "target"=>("Rust · сборки",1,"Проверьте Cargo.toml и собственные файлы. Сборку придётся повторить.",true),
-    "node_modules"=>("Node.js · зависимости",1,"Проверьте lock-файл и локальные изменения перед переустановкой пакетов.",true),
-    "__pycache__"=>("Python · байткод",0,"Интерпретатор создаст байткод заново.",true),
-    ".venv"|"venv"=>("Python · окружение",1,"Для восстановления нужен список зависимостей.",true),
-    ".gradle"|".m2"|".nuget"|".cargo"=>("Хранилище разработчика",2,"Может содержать конфигурацию, токены и локальные пакеты. Проверьте вложенные кэши.",true),
-    "npm-cache"|"_cacache"|"pnpm-store"|".pnpm-store"|".yarn"| "pip" if name!="pip" || parent=="local" || parent==".cache"=>("Кэш пакетов",1,"Проверьте через менеджер пакетов. Кэш может быть общим для нескольких проектов.",true),
-    "dist"|".next"|".svelte-kit"|"build"=>("Сборки проектов",1,"Проверьте наличие исходников и возможность повторной сборки.",true),
-    "temp"|"tmp"|"crashdumps"|"$recycle.bin"=>("Временные и удалённые файлы",2,"Используйте средства очистки системы. Здесь могут быть открытые или восстанавливаемые файлы.",false),
-    "shadercache"|"dxcache"|"glcache"|"d3dscache"|"gpucache"=>("Кэш графики",0,"Закройте игры и приложения. Кэш создастся при следующем запуске.",false),
-    "downloads"|"загрузки"=>("Загрузки",1,"Проверьте старые установщики и архивы. Здесь могут быть единственные копии.",false),
-    _=>return None}
+        match name.as_str() {
+            "target" => ("rustBuild", 1, "rustNote", true),
+            "node_modules" => ("nodeDeps", 1, "nodeNote", true),
+            "__pycache__" => ("pythonCode", 0, "pythonNote", true),
+            ".venv" | "venv" => ("pythonEnv", 1, "envNote", true),
+            ".gradle" | ".m2" | ".nuget" | ".cargo" => ("devStore", 2, "devNote", true),
+            "npm-cache" | "_cacache" | "pnpm-store" | ".pnpm-store" | ".yarn" | "pip"
+                if name != "pip" || parent == "local" || parent == ".cache" =>
+            {
+                ("packageCache", 1, "packageNote", true)
+            }
+            "dist" | ".next" | ".svelte-kit" | "build" => ("buildOutput", 1, "buildNote", true),
+            "temp" | "tmp" | "crashdumps" | "$recycle.bin" => ("temp", 2, "tempNote", false),
+            "shadercache" | "dxcache" | "glcache" | "d3dscache" | "gpucache" => {
+                ("graphics", 0, "graphicsNote", false)
+            }
+            "downloads" | "загрузки" => ("downloads", 1, "downloadsNote", false),
+            _ => return None,
+        }
     } else {
         match name.rsplit('.').next()? {
-            "vhd" | "vhdx" | "vdi" | "vmdk" | "qcow2" => (
-                "Виртуальные диски",
-                2,
-                "Проверьте содержимое через WSL, Docker или менеджер виртуальных машин.",
-                false,
-            ),
-            "dmp" | "mdmp" => (
-                "Дампы ошибок",
-                1,
-                "Могут понадобиться для диагностики сбоев.",
-                false,
-            ),
+            "vhd" | "vhdx" | "vdi" | "vmdk" | "qcow2" => ("virtual", 2, "virtualNote", false),
+            "dmp" | "mdmp" => ("dumps", 1, "dumpNote", false),
             "iso" | "zip" | "7z" | "rar" | "tar" | "gz" | "msi" | "exe"
                 if n.size >= 100 * 1024 * 1024 =>
             {
-                (
-                    "Архивы и образы",
-                    1,
-                    "Проверьте назначение файла и наличие другой копии.",
-                    false,
-                )
+                ("archives", 1, "archiveNote", false)
             }
-            _ if n.size >= 1024 * 1024 * 1024 => (
-                "Крупные файлы",
-                1,
-                "Размер сам по себе не означает, что файл больше не нужен.",
-                false,
-            ),
+            _ if n.size >= 1024 * 1024 * 1024 => ("large", 1, "largeNote", false),
             _ => return None,
         }
     };
@@ -168,7 +156,7 @@ fn hash(
 ) -> Result<([u8; 32], (u64, u64)), String> {
     let m = std::fs::symlink_metadata(path).map_err(|e| e.to_string())?;
     if safety::link(&m) || !m.is_file() || m.len() != n.size || modified(&m) != n.stamp {
-        return Err("Файл изменился".into());
+        return Err(tr("fileChanged").into());
     }
     let mut file = File::open(path).map_err(|e| e.to_string())?;
     let key = identify(&file)?;
@@ -194,7 +182,7 @@ fn hash(
     }
     let end = file.metadata().map_err(|e| e.to_string())?;
     if modified(&end) != n.stamp || end.len() != n.size {
-        return Err("Файл изменился".into());
+        return Err(tr("fileChanged").into());
     }
     Ok((hash.finalize().into(), key))
 }
@@ -244,9 +232,9 @@ fn duplicates(
         for id in ids {
             rows.push(Finding {
                 item: index.item(id),
-                category: format!("Совпадение №{}", group + 1),
+                category: format!("matchGroup {}", group + 1),
                 risk: 1,
-                why: "Совпадают размер и SHA-256. Сохраните хотя бы одну копию.".into(),
+                why: "duplicateNote".into(),
                 project: String::new(),
             })
         }
@@ -276,7 +264,7 @@ pub async fn analyze(
         let mut report = Report::default();
         let mut rows = if kind == "copies" {
             if index.readonly {
-                return Err("Для сравнения файлов выполните новое сканирование".into());
+                return Err(tr("scanFirst").into());
             }
             duplicates(&index, min, &cancel, &mut report)?
         } else {

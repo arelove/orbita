@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, i18n } from '$lib/i18n.svelte';
   import { onMount } from 'svelte';
   import { invoke } from '@tauri-apps/api/core';
   import { open } from '@tauri-apps/plugin-dialog';
@@ -52,21 +53,21 @@
 
 <div class="content stack">
   <div class="row wrap">
-    <h1 class="grow">Хранилище</h1>
-    <button title="Обновить" disabled={loading} onclick={load}><RefreshCw /></button>
-    <button class="primary" onclick={choose}><FolderOpen />Выбрать папку</button>
+    <h1 class="grow">{t('storage')}</h1>
+    <button title={t('refresh')} disabled={loading} onclick={load}><RefreshCw /></button>
+    <button class="primary" onclick={choose}><FolderOpen />{t('choose')}</button>
   </div>
   <div class="row wrap">
-    <label for="mode" class="muted">Сканирование</label>
+    <label for="mode" class="muted">{t('scan')}</label>
     <select id="mode" bind:value={mode}>
-      <option value="auto">Автоматическое</option><option value="full">Полное</option><option
+      <option value="auto">{t('auto')}</option><option value="full">{t('full')}</option><option
         value="serial"
       >
-        Последовательное · HDD
-      </option>{#if $osPlatform === 'windows'}<option value="mft">NTFS · индекс MFT</option>{/if}<option
+        {t('serial')}
+      </option>{#if $osPlatform === 'windows'}<option value="mft">{t('mft')}</option>{/if}<option
         value="pdu"
       >
-        Резервный · pdu
+        {t('fallback')}
       </option>
     </select>
   </div>
@@ -86,9 +87,16 @@
       <div class="grow stack">
         <div class="row">
           <h2 class="grow cut">
-            {disk.name || 'Локальный диск'} <span class="muted">{disk.sMountPoint}</span>
+            {disk.name || t('localDrive')}
+            <span class="muted"><bdi dir="ltr">{disk.sMountPoint}</bdi></span>
           </h2>
-          <b>{pct.toFixed(1)}%</b>
+          <b>
+            {(pct / 100).toLocaleString(i18n.lang, {
+              style: 'percent',
+              minimumFractionDigits: 1,
+              maximumFractionDigits: 1,
+            })}
+          </b>
         </div>
         <div class="track">
           <div
@@ -97,21 +105,20 @@
           ></div>
         </div>
         <div class="row wrap small">
-          <span class="grow">{bytes(used)} из {bytes(disk.totalSpace)}</span>Свободно {bytes(
-            disk.availableSpace,
-          )}
+          <span class="grow">{bytes(used)} {t('of')} {bytes(disk.totalSpace)}</span>{t('free')}
+          {bytes(disk.availableSpace)}
         </div>
       </div>
       <ChevronRight />
     </button>
-  {:else}<p class="muted">{loading ? 'Загрузка…' : 'Диски не найдены'}</p>{/each}
+  {:else}<p class="muted">{loading ? t('loading') : t('emptyDrives')}</p>{/each}
   <small>Orbita {version}</small>
 </div>
 
 <style>
   .drive {
     width: 100%;
-    text-align: left;
+    text-align: start;
     background: var(--panel);
     border: 1px solid var(--line);
     padding: 22px 18px;

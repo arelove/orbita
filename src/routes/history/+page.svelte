@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, i18n } from '$lib/i18n.svelte';
   import { onMount } from 'svelte';
   import { invoke } from '@tauri-apps/api/core';
   import { Trash2, RefreshCw, Bell, History } from '@lucide/svelte';
@@ -32,39 +33,38 @@
 
 <div class="content stack">
   <div class="row wrap">
-    <h1 class="grow">История</h1>
+    <h1 class="grow">{t('history')}</h1>
     {#if data}
       <label class="row">
         <input
           type="checkbox"
           checked={data.enabled}
           onchange={() => manage(data?.enabled ? 'off' : 'on')}
-        />Сохранять снимки
+        />{t('save')}
       </label>
-      <button class="danger" onclick={() => modal.showModal()}>Очистить</button>{/if}
+      <button class="danger" onclick={() => modal.showModal()}>{t('clear')}</button>{/if}
   </div>
   {#if error}<p class="error">{error}</p>{/if}
   <small>
-    Локально сохраняются пути, размеры и даты изменений. До 50 записей и 512 МиБ сжатых деревьев. Рост
-    указан относительно предыдущего снимка того же пути.
+    {t('retention')}
   </small>
   {#if data}
     <details>
-      <summary>Уведомления о росте · {data.watches.length}</summary>
+      <summary>{t('alerts')} · {data.watches.length}</summary>
       <p class="muted">
-        Orbita проверяет выбранные пути раз в сутки, пока приложение открыто. Нажмите на колокольчик у
-        снимка, чтобы следить за этой папкой.
+        {t('monitor')}
       </p>
       <label>
-        Порог для новых наблюдений <select bind:value={threshold}>
-          {#each [1, 5, 10, 20, 50] as n}<option value={n}>{n} ГиБ</option>{/each}
+        {t('threshold')}
+        <select bind:value={threshold}>
+          {#each [1, 5, 10, 20, 50] as n}<option value={n}>{n} {t('gib')}</option>{/each}
         </select>
       </label>
       {#each data.watches as [path, n]}<div class="row wrap">
-          <span class="grow">{path} · {bytes(n)}</span><button
+          <span class="grow"><bdi dir="ltr">{path}</bdi> · {bytes(n)}</span><button
             onclick={() => manage('unwatch', undefined, path)}
           >
-            Отключить
+            {t('disable')}
           </button>
         </div>{/each}
     </details>
@@ -72,46 +72,46 @@
       {@const watching = data.watches.some(([p]) => p === e.path)}
       <article class="row wrap">
         <div class="grow">
-          <h3>{e.path}</h3>
+          <h3><bdi dir="ltr">{e.path}</bdi></h3>
           <small>
-            {date(e.scannedAt)} · {e.itemCount.toLocaleString('ru')} объектов {e.skipped
-              ? '· Пропущено ' + e.skipped
-              : ''}
+            {date(e.scannedAt)} · {e.itemCount.toLocaleString(i18n.lang)}
+            {t('items')}
+            {e.skipped ? '· ' + t('skipped') + ' ' + e.skipped : ''}
           </small>
         </div>
         <div>{bytes(e.totalBytes)}<br /><small>{delta(e.growth)}</small></div>
         <div class="row">
           {#if e.cached}<button class="active" onclick={() => scan(e.path, 'auto', e.id)}>
-              <History />Открыть
+              <History />{t('open')}
             </button>{/if}
-          <button title="Сканировать заново" onclick={() => scan(e.path)}><RefreshCw /></button>
+          <button title={t('rescan')} onclick={() => scan(e.path)}><RefreshCw /></button>
           <button
             class:active={watching}
             disabled={!!e.skipped && !watching}
-            title={watching ? 'Отключить наблюдение' : 'Следить за ростом'}
+            title={watching ? t('unwatch') : t('watch')}
             onclick={() => manage(watching ? 'unwatch' : 'watch', e.id, e.path)}
           >
             <Bell />
           </button>
-          <button title="Удалить снимок" onclick={() => manage('remove', e.id)}><Trash2 /></button>
+          <button title={t('removeSnapshot')} onclick={() => manage('remove', e.id)}><Trash2 /></button>
         </div>
       </article>
-    {:else}<p>Снимков пока нет</p>{/each}
+    {:else}<p>{t('noSnapshots')}</p>{/each}
   {/if}
 </div>
 <dialog bind:this={modal}>
   <div class="stack">
-    <h2>Очистить историю?</h2>
-    <p>Все сохранённые снимки и наблюдения будут удалены.</p>
+    <h2>{t('clearHistory')}</h2>
+    <p>{t('clearWarning')}</p>
     <div class="row">
-      <button onclick={() => modal.close()}>Отмена</button><button
+      <button onclick={() => modal.close()}>{t('cancel')}</button><button
         class="danger"
         onclick={() => {
           modal.close();
           manage('clear');
         }}
       >
-        Очистить
+        {t('clear')}
       </button>
     </div>
   </div>

@@ -21,8 +21,9 @@ Orbita visualizes your disk usage as an interactive sunburst chart, lets you dri
 ## Features
 
 - Explore a disk or folder using flat or raised SVG rings and a rectangular treemap. Small entries share a sector and stay individually searchable.
-- Search the entire index by name or extension and filter by type, minimum size and modification age. The desktop UI is in Russian.
-- Open **Что освободить** for cache and build suggestions, a project breakdown and an optional duplicate scan. Review paths before moving anything to the system trash.
+- Search the entire index by name or extension and filter by type, minimum size and modification age.
+- Switch the interface language in the title bar. English is the default. Russian, Arabic (right-to-left) and Simplified Chinese are available. The choice persists locally. Native OS diagnostics and raw Docker CLI output keep their original language.
+- Open **Free up space** for cache and build suggestions, a project breakdown and an optional duplicate scan. Review paths before moving anything to the system trash.
 - Inspect WSL and Docker separately from the local disk. These views are read-only.
 - Compare local snapshots, enable daily growth alerts for selected paths, or export the whole current tree as CSV or JSON.
 
@@ -83,10 +84,9 @@ keeps up to 100 examples. File sizes are logical bytes. Hard links, sparse or
 compressed files, filesystem metadata and skipped paths can all make the sum
 differ from the allocated space reported by the OS.
 
-On Windows, automatic scans can reuse a complete cached index when the volume
+On Windows, automatic scans can reuse a cached index when the volume
 and NTFS journal are accessible. Orbita checks the volume, root identity,
-journal ID and valid USN range. It rereads changed subtrees and falls back to
-a regular walk on incompatibility. The MFT option reads directory references
+journal ID and valid USN range. It rereads changed, previously inaccessible and untracked directories. Journal gaps, hard-link changes and incompatible records trigger a regular walk. The MFT option reads directory references
 from the volume and still obtains file metadata from the normal walker.
 Orbita never creates a journal or elevates privileges. Use full mode to bypass
 cached results. The separate pdu fallback requires a matching sidecar next to
@@ -95,7 +95,7 @@ the executable and limits its JSON to 256 MiB.
 `view.rs` returns the selected folder, a bounded chart and up to 100 entries
 per request. `SpaceMap.svelte` renders only the current projection. The list
 mounts rows near the viewport. The chart uses two levels and retains the
-remaining bytes as **Прочее**. Export streams from the Rust index.
+remaining bytes as **Other**. Export streams from the Rust index.
 
 ### Review and deletion
 
@@ -117,7 +117,7 @@ Orbita stores paths, file metadata and compressed trees in `orbita.sqlite3`
 in the application data directory. It imports old JSON history as metadata.
 There are up to 50 entries and 512 MiB of compressed trees. Older entries
 may keep only their summary. The database is local and unencrypted. Use
-**История** to disable recording, remove snapshots or clear the database.
+**History** to disable recording, remove snapshots or clear the database.
 
 The live view compares complete scans with a snapshot about seven days old
 when available, otherwise with the last complete scan. The history list
@@ -143,6 +143,18 @@ npm run check
 npm run build
 cargo test --manifest-path src-tauri/Cargo.toml --lib
 cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+```
+
+On Windows, run these optional checks from the repository root. The drive
+benchmark reads metadata across `C:\` and stores compressed snapshots in
+an in-memory database. It reports both scan time and time including snapshot
+storage. The live checks require an active local Docker engine and can start
+the Ubuntu WSL distribution. The journal check creates and removes a probe
+file in the system temporary directory.
+
+```powershell
+cargo test --manifest-path src-tauri/Cargo.toml --release --lib benchmark_drive -- --ignored --nocapture
+cargo test --manifest-path src-tauri/Cargo.toml --release --lib live_ -- --ignored --nocapture
 ```
 
 ## Generating icons

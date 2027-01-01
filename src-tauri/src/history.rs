@@ -1,3 +1,4 @@
+use crate::locale::tr;
 use crate::scan::*;
 use flate2::{read::ZlibDecoder, write::ZlibEncoder, Compression};
 use rusqlite::{params, Connection, OptionalExtension};
@@ -204,7 +205,7 @@ pub async fn open_snapshot(app: tauri::AppHandle, id: i64, run: String) -> Resul
             .map_err(err)?;
         let mut index = unpack(&blob)?;
         index.readonly = true;
-        index.engine = "Снимок · только чтение".into();
+        index.engine = "snapshot".into();
         if let Some(prior) = previous(&db, &index.root, index.time.saturating_sub(1))? {
             compare(&mut index, &prior)
         }
@@ -240,11 +241,11 @@ pub async fn manage_history(
     let db=open(&app)?;
     match action.as_str(){
         "clear"=>{db.execute_batch("DELETE FROM scans; DELETE FROM watches; VACUUM;").map_err(err)?;}
-        "remove"=>{db.execute("DELETE FROM scans WHERE id=?",[id.ok_or("Нет снимка")?]).map_err(err)?;}
+        "remove"=>{db.execute("DELETE FROM scans WHERE id=?",[id.ok_or(tr("missingSnapshot"))?]).map_err(err)?;}
         "on"|"off"=>{db.execute("INSERT OR REPLACE INTO preferences VALUES('cache',?)",[action]).map_err(err)?;}
-        "watch"=>{db.execute("INSERT OR REPLACE INTO watches(path,size,checked,threshold) SELECT path,size,created,? FROM scans WHERE id=? AND skipped=0",params![threshold.ok_or("Нет порога")?,id.ok_or("Нет снимка")?]).map_err(err)?;}
-        "unwatch"=>{db.execute("DELETE FROM watches WHERE path=?",[path.ok_or("Нет пути")?]).map_err(err)?;}
-        _=>return Err("Неизвестная команда".into())
+        "watch"=>{db.execute("INSERT OR REPLACE INTO watches(path,size,checked,threshold) SELECT path,size,created,? FROM scans WHERE id=? AND skipped=0",params![threshold.ok_or(tr("missingThreshold"))?,id.ok_or(tr("missingSnapshot"))?]).map_err(err)?;}
+        "unwatch"=>{db.execute("DELETE FROM watches WHERE path=?",[path.ok_or(tr("missingPath"))?]).map_err(err)?;}
+        _=>return Err(tr("unknown").into())
     }
     Ok(())
  }).await
@@ -272,7 +273,7 @@ pub async fn monitor(app: tauri::AppHandle) -> Result<Vec<String>> {
             let index = match native(Path::new(&path), &cancel, false, |_, _, _, _| {}) {
                 Ok(i) if i.skipped == 0 => i,
                 _ => {
-                    notes.push(format!("{path} — не удалось проверить рост"));
+                    notes.push(format!("{path} — {}", tr("growthFailed")));
                     continue;
                 }
             };
@@ -288,11 +289,11 @@ pub async fn monitor(app: tauri::AppHandle) -> Result<Vec<String>> {
                 continue;
             }
             if current.saturating_sub(size) >= threshold {
-                let note = format!("{path} · +{:.2} ГиБ", (current - size) as f64 / 1073741824.);
+                let note = format!("{path} · +{:.2} GiB", (current - size) as f64 / 1073741824.);
                 let _ = app
                     .notification()
                     .builder()
-                    .title("Orbita · рост папки")
+                    .title(tr("growthTitle"))
                     .body(&note)
                     .show();
                 notes.push(note)

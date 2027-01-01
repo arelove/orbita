@@ -1,3 +1,4 @@
+use crate::locale::tr;
 use crate::safety;
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -69,7 +70,7 @@ impl Index {
     // and display order only after applying changes.
     pub(crate) fn link_children(&mut self) -> Result<(), String> {
         if self.nodes.is_empty() {
-            return Err("Пустой индекс".into());
+            return Err(tr("emptyIndex").into());
         }
         for n in &mut self.nodes {
             n.children.clear();
@@ -84,7 +85,7 @@ impl Index {
                 || n.name == ".."
                 || Path::new(&n.name).file_name() != Some(n.name.as_ref())
             {
-                return Err("Повреждён индекс".into());
+                return Err(tr("corrupt").into());
             }
             self.nodes[p].children.push(i);
         }
@@ -108,7 +109,7 @@ impl Index {
             parent.size = parent
                 .size
                 .checked_add(size)
-                .ok_or("Слишком большой объём")?;
+                .ok_or_else(|| tr("overflow"))?;
         }
         for i in 0..self.nodes.len() {
             if self.nodes[i].children.len() > 1 {
@@ -134,7 +135,7 @@ pub fn now() -> u64 {
 pub type Cancel = Arc<AtomicBool>;
 pub fn check(cancel: &Cancel) -> Result<(), String> {
     if cancel.load(Ordering::Relaxed) {
-        Err("Сканирование отменено".into())
+        Err(tr("cancelled").into())
     } else {
         Ok(())
     }
@@ -179,7 +180,7 @@ pub(crate) fn read_dir(
             let name = ent
                 .file_name()
                 .into_string()
-                .map_err(|_| format!("{} — имя не в UTF-8", ent.path().display()))?;
+                .map_err(|_| format!("{} — {}", ent.path().display(), tr("encoding")))?;
             Ok(Some(Node {
                 name,
                 parent,
@@ -217,11 +218,11 @@ pub fn native(
     mut progress: impl FnMut(usize, u64, u64, String),
 ) -> Result<Index, String> {
     if !path.is_absolute() {
-        return Err("Укажите абсолютный путь".into());
+        return Err(tr("absolute").into());
     }
     let meta = fs::symlink_metadata(path).map_err(|e| format!("{} — {e}", path.display()))?;
     if !meta.is_dir() || safety::link(&meta) {
-        return Err("Выберите обычную папку или диск".into());
+        return Err(tr("regular").into());
     }
     #[cfg(unix)]
     let device = std::os::unix::fs::MetadataExt::dev(&meta);
@@ -230,12 +231,7 @@ pub fn native(
     let mut index = Index {
         root: path.into(),
         time: now(),
-        engine: if parallel {
-            "Rust · параллельный"
-        } else {
-            "Rust · последовательный"
-        }
-        .into(),
+        engine: if parallel { "parallel" } else { "sequential" }.into(),
         ..Default::default()
     };
     index.nodes.push(Node {
@@ -316,7 +312,7 @@ impl Scans {
                 return Ok(index.clone());
             }
         }
-        Err("Результат устарел. Повторите сканирование".into())
+        Err(tr("stale").into())
     }
     pub fn begin(&self, run: String) -> Result<Cancel, String> {
         let mut s = self.0.lock().map_err(|e| e.to_string())?;
@@ -331,7 +327,7 @@ impl Scans {
         let mut s = self.0.lock().map_err(|e| e.to_string())?;
         check(token)?;
         if !Arc::ptr_eq(&s.cancel, token) {
-            return Err("Сканирование отменено".into());
+            return Err(tr("cancelled").into());
         }
         s.index = Some(Arc::new(index));
         Ok(())
@@ -403,10 +399,10 @@ pub async fn start_scanning(
             index.nodes.len() - 1,
             index.nodes[0].size,
             index.skipped,
-            "Подготовка снимка…".into(),
+            tr("saving").into(),
         );
         if let Err(e) = crate::history::record(&app, &mut index, &cancel) {
-            index.errors.push(format!("Снимок не сохранён: {e}"))
+            index.errors.push(format!("{}: {e}", tr("saveFailed")))
         }
         app.state::<Scans>().publish(&cancel, index)
     })

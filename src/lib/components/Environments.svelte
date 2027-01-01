@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n.svelte';
   import { invoke } from '@tauri-apps/api/core';
   import { onMount, onDestroy } from 'svelte';
   import { LoaderCircle, RefreshCw, ChevronRight, ChevronLeft } from '@lucide/svelte';
@@ -25,12 +26,12 @@
   let docker = $state<Docker>(),
     categories = $state<Category[]>([]),
     details = $state('');
-  const labels: Record<string, string> = {
-    Images: 'Образы',
-    Containers: 'Контейнеры',
-    'Local Volumes': 'Тома',
-    'Build Cache': 'Кэш сборок',
-  };
+  const labels: Record<string, string> = $derived({
+    Images: t('images'),
+    Containers: t('containers'),
+    'Local Volumes': t('volumes'),
+    'Build Cache': t('buildCache'),
+  });
   function sizeOf(s: string) {
     const match = /^([\d.]+)\s*([kmgtp]?)B/i.exec(s);
     if (!match) return 0;
@@ -148,21 +149,24 @@
 
 <div class="content stack">
   <div class="row wrap">
-    <h1 class="grow">{source === 'WSL' ? (distro?.name ?? 'Дистрибутивы WSL') : 'Docker'}</h1>
-    <small>Только просмотр</small><button title="Обновить" disabled={busy} onclick={reload}>
+    <h1 class="grow">{source === 'WSL' ? (distro?.name ?? t('distros')) : 'Docker'}</h1>
+    <small>{t('readonly')}</small><button title={t('refresh')} disabled={busy} onclick={reload}>
       <RefreshCw />
     </button>
   </div>
   {#if busy}<div class="row">
-      <LoaderCircle class="spin" />Чтение данных…<button onclick={stop}>Отменить</button>
+      <LoaderCircle class="spin" />{t('reading')}<button onclick={stop}>{t('cancel')}</button>
     </div>{/if}
   {#if error}<div class="error">{error}</div>
-    <button onclick={reload}>Повторить</button>{/if}
+    <button onclick={reload}>{t('retry')}</button>{/if}
   {#if source === 'WSL'}
     {#if distro && usage}
       <div class="row">
-        <button onclick={back} disabled={busy}><ChevronLeft />Назад</button><b class="cut" title={path}>
-          {path}
+        <button onclick={back} disabled={busy}><ChevronLeft />{t('back')}</button><b
+          class="cut"
+          title={path}
+        >
+          <bdi dir="ltr">{path}</bdi>
         </b>
       </div>
       <div class="split">
@@ -176,8 +180,9 @@
             onpick={(s) => (picked = s.item?.id ?? -2)}
           />
           <small>
-            {distro.vhd !== null ? 'На диске Windows ' + bytes(distro.vhd) + ' · ' : ''}Подключённые
-            диски исключены
+            {distro.vhd !== null ? t('windowsDisk') + ' ' + bytes(distro.vhd) + ' · ' : ''}{t(
+              'excluded',
+            )}
           </small>
         </section>
         <div class="folders">
@@ -191,27 +196,27 @@
                 style:background={i < slices.length && slices[i].item
                   ? palette[i % palette.length]
                   : '#8495b5'}
-              ></i><span class="grow cut">{p}</span>{bytes(n)}<ChevronRight />
+              ></i><span class="grow cut"><bdi dir="ltr">{p}</bdi></span>{bytes(n)}<ChevronRight />
             </button>{/each}
-          {#if limit < usage.rows.length}<button onclick={() => (limit += 80)}>Ещё</button>{/if}
+          {#if limit < usage.rows.length}<button onclick={() => (limit += 80)}>{t('more')}</button>{/if}
           {#if usage.files?.length}<details>
               <summary>
-                Файлы · {usage.files.length} · логический размер
+                {t('files')} · {usage.files.length} · {t('logical')}
               </summary>{#each usage.files.slice(0, limit) as [file, n]}<p class="row">
                   <span class="grow cut" title={file}>{file}</span>{bytes(n)}
                 </p>{/each}{#if limit < usage.files.length}<button onclick={() => (limit += 80)}>
-                  Ещё
+                  {t('more')}
                 </button>{/if}
             </details>{/if}
           <small>
-            Файлы и сама папка · {bytes(
+            {t('folderFiles')} · {bytes(
               Math.max(0, usage.total - usage.rows.reduce((a, r) => a + r[1], 0)),
             )}
           </small>
         </div>
       </div>
       {#if usage.errors}<details>
-          <summary>Часть данных недоступна</summary>
+          <summary>{t('partial')}</summary>
           <p class="error">{usage.errors}</p>
         </details>{/if}
     {:else}
@@ -220,18 +225,17 @@
           <div class="grow">
             <h2>{d.name}</h2>
             <small>
-              WSL {d.version || ''} · {d.running ? 'Запущен' : 'Остановлен'}
-              {d.vhd !== null ? '· На диске Windows ' + bytes(d.vhd) : ''}
+              WSL {d.version || ''} · {d.running ? t('running') : t('stopped')}
+              {d.vhd !== null ? '· ' + t('windowsDisk') + ' ' + bytes(d.vhd) : ''}
             </small>
           </div>
           <button class="active" disabled={busy} onclick={() => linux(d, '/', !d.running)}>
-            {d.running ? 'Анализировать' : 'Запустить и анализировать'}<ChevronRight />
+            {d.running ? t('analyze') : t('startAnalyze')}<ChevronRight />
           </button>
         </div>
-      {:else}{#if !busy && !error}<p>Пользовательские дистрибутивы не найдены.</p>{/if}{/each}
+      {:else}{#if !busy && !error}<p>{t('noDistro')}</p>{/if}{/each}
       <small>
-        Размеры внутри Linux учитываются отдельно от виртуального диска. Данные Docker доступны в
-        соседней вкладке.
+        {t('linuxNote')}
       </small>
     {/if}
   {:else if docker}
@@ -241,7 +245,7 @@
           slices={dockerSlices}
           total={dockerSlices.reduce((sum, c) => sum + c.size, 0)}
           title={docker.context}
-          subtitle="Сумма категорий Docker"
+          subtitle={t('dockerTotal')}
           selected={picked}
           onpick={(s) => (picked = s.item?.id ?? 0)}
         />
@@ -251,7 +255,9 @@
           <table>
             <thead>
               <tr>
-                <th>Категория</th><th>Всего</th><th>Активно</th><th>Размер</th><th>К освобождению</th>
+                <th>{t('category')}</th><th>{t('total')}</th><th>{t('active')}</th><th>
+                  {t('size')}
+                </th><th>{t('reclaimable')}</th>
               </tr>
             </thead>
             <tbody>
@@ -267,7 +273,9 @@
                         ]}
                       ></i>{labels[c.Type] ?? c.Type}
                     </button>
-                  </td><td>{c.TotalCount}</td><td>{c.Active}</td><td>{c.Size}</td><td>
+                  </td><td>{c.TotalCount}</td><td>{c.Active}</td><td dir="ltr">{c.Size}</td><td
+                    dir="ltr"
+                  >
                     {c.Reclaimable}
                   </td>
                 </tr>{/each}
@@ -275,8 +283,7 @@
           </table>
         </div>
         <small>
-          Оценка Docker включает общие слои. Объём освобождённого места на диске хоста может отличаться.
-          В томах могут храниться базы данных.
+          {t('dockerNote')}
         </small>
         <button
           class="active"
@@ -285,12 +292,12 @@
             task(async (id) => {
               const r = await invoke<Docker>('docker_usage', { id, verbose: true });
               if (job === id) {
-                if (r.context !== docker?.context) throw Error('Контекст изменился. Обновите сводку.');
+                if (r.context !== docker?.context) throw Error(t('contextChanged'));
                 details = r.output;
               }
             })}
         >
-          Подробно об образах, контейнерах, томах и кэше
+          {t('dockerDetails')}
         </button>
       </div>
     </div>
@@ -330,12 +337,12 @@
   }
   .folders button {
     width: 100%;
-    text-align: left;
+    text-align: start;
     min-height: 42px;
   }
   table {
     width: 100%;
-    text-align: right;
+    text-align: end;
     background: var(--panel);
     font-size: 13px;
   }
@@ -351,14 +358,14 @@
   }
   th:first-child,
   td:first-child {
-    text-align: left;
+    text-align: start;
   }
   i {
     display: inline-block;
     width: 10px;
     height: 10px;
     border-radius: 3px;
-    margin-right: 8px;
+    margin-inline-end: 8px;
   }
   @media (max-width: 940px) {
     .docker {

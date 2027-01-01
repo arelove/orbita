@@ -1,3 +1,4 @@
+use crate::locale::tr;
 use crate::{safety, scan::*};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
@@ -69,7 +70,7 @@ fn page(index: &Index, q: Query) -> Result<Page, String> {
         .nodes
         .get(q.folder)
         .filter(|n| n.dir)
-        .ok_or("Папка не найдена")?;
+        .ok_or(tr("folderMissing"))?;
     let mut crumbs = vec![index.item(q.folder)];
     let mut id = q.folder;
     while id != 0 {
@@ -170,7 +171,7 @@ pub async fn inspect(
 pub async fn reveal(state: tauri::State<'_, Scans>, run: String, id: Id) -> Result<(), String> {
     let index = state.get(&run)?;
     if id >= index.nodes.len() {
-        return Err("Объект не найден".into());
+        return Err(tr("itemMissing").into());
     }
     work(move || tauri_plugin_opener::reveal_item_in_dir(index.path(id)).map_err(|e| e.to_string()))
         .await
@@ -188,7 +189,7 @@ pub async fn trash_items(
             .iter()
             .any(|&i| i >= index.nodes.len() || index.nodes[i].locked)
     {
-        return Err("Удаление недоступно".into());
+        return Err(tr("cannotTrash").into());
     }
     work(move || {
         let mut errors = vec![];

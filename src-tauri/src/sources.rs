@@ -1,3 +1,4 @@
+use crate::locale::tr;
 use crate::scan::{check, work, Cancel};
 use serde::Serialize;
 use std::{
@@ -41,7 +42,7 @@ fn read(stream: impl Read, limit: u64) -> Result<Vec<u8>, String> {
         .read_to_end(&mut buf)
         .map_err(|e| e.to_string())?;
     if buf.len() as u64 > limit {
-        return Err("Слишком большой ответ. Выберите меньшую папку".into());
+        return Err(tr("tooBig").into());
     }
     Ok(buf)
 }
@@ -63,8 +64,8 @@ pub fn execute(
         .stderr(Stdio::piped())
         .spawn()
         .map_err(|e| format!("{} — {e}", cmd.get_program().to_string_lossy()))?;
-    let out = child.stdout.take().ok_or("Нет stdout")?;
-    let err = child.stderr.take().ok_or("Нет stderr")?;
+    let out = child.stdout.take().ok_or(tr("stdout"))?;
+    let err = child.stderr.take().ok_or(tr("stderr"))?;
     let output = thread::spawn(move || read(out, limit));
     let errors = thread::spawn(move || read(err, 2 * 1024 * 1024));
     let start = Instant::now();
@@ -76,12 +77,12 @@ pub fn execute(
             let _ = child.kill();
             let _ = child.wait();
             check(c)?;
-            return Err("Время ожидания истекло".into());
+            return Err(tr("timeout").into());
         }
         thread::sleep(Duration::from_millis(40));
     };
-    let stdout = output.join().map_err(|_| "Ошибка чтения результата")??;
-    let stderr = errors.join().map_err(|_| "Ошибка диагностики")??;
+    let stdout = output.join().map_err(|_| tr("readFailed"))??;
+    let stderr = errors.join().map_err(|_| tr("diagnostics"))??;
     Ok((stdout, decode(&stderr), ok))
 }
 fn decode(data: &[u8]) -> String {
@@ -218,7 +219,7 @@ fn du(bytes: &[u8], path: &str, errors: String) -> Result<Linux, String> {
         }
     }
     rows.sort_unstable_by_key(|r| std::cmp::Reverse(r.1));
-    let total = total.ok_or_else(|| format!("Не удалось прочитать папку. {errors}"))?;
+    let total = total.ok_or_else(|| format!("{} {errors}", tr("folderRead")))?;
     Ok(Linux {
         rows,
         files: vec![],
@@ -242,7 +243,7 @@ pub async fn linux_usage(
     #[cfg(not(windows))]
     {
         let _ = (state, id, name, path, start);
-        Err("WSL доступна в Windows".into())
+        Err(tr("wslWindows").into())
     }
 }
 
@@ -251,9 +252,9 @@ fn linux_report(c: Cancel, name: String, path: String, start: bool) -> Result<Li
     let distro = list(&c)?
         .into_iter()
         .find(|d| d.name == name)
-        .ok_or("Дистрибутив недоступен")?;
+        .ok_or(tr("distroMissing"))?;
     if !distro.running && !start {
-        return Err("Дистрибутив остановлен. Обновите список и подтвердите запуск".into());
+        return Err(tr("distroStopped").into());
     }
     if !path.starts_with('/')
         || path.contains("//")
@@ -262,7 +263,7 @@ fn linux_report(c: Cancel, name: String, path: String, start: bool) -> Result<Li
             .iter()
             .any(|p| std::path::Path::new(&path).starts_with(p))
     {
-        return Err("Недоступная точка монтирования".into());
+        return Err(tr("mount").into());
     }
     let (out, err, ok) = execute(
         wsl().args([
@@ -326,9 +327,7 @@ fn linux_report(c: Cancel, name: String, path: String, start: bool) -> Result<Li
                 .collect();
             usage.files.sort_unstable_by_key(|r| std::cmp::Reverse(r.1));
         }
-        _ => usage
-            .errors
-            .push_str("\nСписок файлов недоступен. Их объём включён в размер папки."),
+        _ => usage.errors.push_str(&format!("\n{}", tr("filesMissing"))),
     }
     Ok(usage)
 }
@@ -360,7 +359,7 @@ fn docker_report(c: Cancel, verbose: bool) -> Result<Docker, String> {
         10,
     )?;
     if !(host.starts_with("unix:///") || host.starts_with("npipe:////./pipe/")) {
-        return Err("Выбран удалённый контекст Docker. Переключитесь на локальный".into());
+        return Err(tr("remote").into());
     }
     let mut cmd = Command::new("docker");
     cmd.env_remove("DOCKER_CONTEXT")
@@ -371,8 +370,7 @@ fn docker_report(c: Cancel, verbose: bool) -> Result<Docker, String> {
     } else {
         cmd.args(["--format", "{{json .}}"]);
     }
-    let output = text(&mut cmd, &c, 90)
-        .map_err(|e| format!("Docker недоступен. Проверьте запуск движка и права доступа.\n{e}"))?;
+    let output = text(&mut cmd, &c, 90).map_err(|e| format!("{}\n{e}", tr("dockerDown")))?;
     Ok(Docker { context, output })
 }
 #[cfg(test)]

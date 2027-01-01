@@ -1,3 +1,4 @@
+use crate::locale::tr;
 use std::{fs, path::Path};
 
 pub fn link(m: &fs::Metadata) -> bool {
@@ -108,25 +109,25 @@ pub fn validate(root: &Path, path: &Path, dir: bool, size: u64, stamp: u64) -> R
             .components()
             .any(|c| matches!(c, std::path::Component::ParentDir))
     {
-        return Err("Путь защищён или находится за пределами сканирования".into());
+        return Err(tr("outside").into());
     }
     for p in path.ancestors() {
         let m = fs::symlink_metadata(p).map_err(|e| e.to_string())?;
         if link(&m) {
-            return Err("Ссылки и точки повторного анализа защищены".into());
+            return Err(tr("links").into());
         }
         if p == path
             && (m.is_dir() != dir
                 || (!dir && (!m.is_file() || m.len() != size))
                 || crate::scan::modified(&m) != stamp)
         {
-            return Err("Объект изменился. Обновите результаты".into());
+            return Err(tr("itemChanged").into());
         }
     }
     let real = path.canonicalize().map_err(|e| e.to_string())?;
     let base = root.canonicalize().map_err(|e| e.to_string())?;
     if real == base || !real.starts_with(base) || protected(&real) {
-        return Err("Защищённый путь".into());
+        return Err(tr("lockedPath").into());
     }
     if dir {
         validate_contents(path, size)?
@@ -150,10 +151,10 @@ fn validate_contents(path: &Path, expected: u64) -> Result<(), String> {
             let m = fs::symlink_metadata(&p).map_err(|e| e.to_string())?;
             #[cfg(unix)]
             if std::os::unix::fs::MetadataExt::dev(&m) != device {
-                return Err("Вложенный том".into());
+                return Err(tr("nested").into());
             }
             if link(&m) || protected(&p) || (!m.is_dir() && !m.is_file()) || p.to_str().is_none() {
-                return Err(format!("Внутри защищённый объект: {}", p.display()));
+                return Err(format!("{}: {}", tr("lockedChild"), p.display()));
             }
             if m.is_dir() {
                 todo.push(p)
@@ -163,7 +164,7 @@ fn validate_contents(path: &Path, expected: u64) -> Result<(), String> {
         }
     }
     if size != expected {
-        return Err("Объём папки изменился. Обновите результаты".into());
+        return Err(tr("sizeChanged").into());
     }
     Ok(())
 }

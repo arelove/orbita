@@ -1,6 +1,7 @@
 //! Read-only NTFS journal. Directory identities are MFT references (including
 //! sequence numbers). Missing identities, journal gaps or unknown formats
 //! invalidate the fast path, never the ability to do a regular scan.
+use crate::locale::tr;
 use crate::{history, scan::*};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -349,7 +350,7 @@ pub fn scan(
         }
     }
     let mut names = if path.parent().is_none() || mode == "mft" {
-        progress(0, 0, 0, "Чтение каталогов MFT…".into());
+        progress(0, 0, 0, tr("readingMft").into());
         File::open(format!(r"\\.\{}:", letter as char))
             .ok()
             .and_then(|v| mft(&v, c))

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, i18n, languages } from '$lib/i18n.svelte';
   import { getCurrentWindow } from '@tauri-apps/api/window';
   import { Minus, Square, X, HardDrive, History } from '@lucide/svelte';
   import { page } from '$app/stores';
@@ -15,23 +16,28 @@
       local();
       goto('/');
     }}
-    title="Диски и папки"
+    title={t('drivesTitle')}
   >
-    <HardDrive /><span>Диски</span>
+    <HardDrive /><span>{t('drives')}</span>
   </button>
   <button
     class:active={$page.url.pathname === '/history'}
     onclick={() => goto('/history')}
-    title="История"
+    title={t('history')}
   >
-    <History /><span>История</span>
+    <History /><span>{t('history')}</span>
   </button>
   <div class="grow" data-tauri-drag-region></div>
-  <button onclick={() => win.minimize()} title="Свернуть"><Minus /></button>
-  <button onclick={() => win.toggleMaximize()} title="Развернуть или восстановить">
+  <select title={t('language')} aria-label={t('language')} bind:value={i18n.lang}>
+    {#each Object.entries(languages) as [code, label]}
+      <option value={code} lang={code} dir="auto">{label}</option>
+    {/each}
+  </select>
+  <button onclick={() => win.minimize()} title={t('minimize')}><Minus /></button>
+  <button onclick={() => win.toggleMaximize()} title={t('maximize')}>
     <Square size={13} />
   </button>
-  <button class="close" onclick={() => win.close()} title="Закрыть"><X /></button>
+  <button class="close" onclick={() => win.close()} title={t('close')}><X /></button>
 </header>
 
 <style>
@@ -52,7 +58,7 @@
     letter-spacing: -0.4px;
     font-size: 17px;
     font-weight: 650;
-    margin-right: 18px;
+    margin-inline-end: 18px;
     pointer-events: none;
   }
   .grow {
@@ -61,12 +67,26 @@
   .close:hover {
     background: #b2384b;
   }
-  @media (max-width: 520px) {
+  select {
+    font-size: 12px;
+    padding: 4px 5px;
+    max-width: 110px;
+    margin-inline-end: 6px;
+  }
+  @media (max-width: 440px) {
+    strong img {
+      display: none;
+    }
+    button {
+      padding-inline: 6px;
+    }
+  }
+  @media (max-width: 600px) {
     span {
       display: none;
     }
     strong {
-      margin-right: 4px;
+      margin-inline-end: 4px;
     }
     header {
       padding-left: 8px;

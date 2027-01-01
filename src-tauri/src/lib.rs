@@ -2,6 +2,7 @@ mod export;
 mod fallback;
 mod history;
 mod insights;
+mod locale;
 #[cfg(windows)]
 mod ntfs;
 mod scan;
@@ -11,8 +12,6 @@ mod safety;
 mod view;
 use serde::Serialize;
 use sysinfo::Disks;
-
-// ─── Структуры ────────────────────────────────────────────────────────────────
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -24,8 +23,6 @@ struct DiskInfo {
     is_removable: bool,
 }
 
-// ─── Команды Tauri ────────────────────────────────────────────────────────────
-
 #[tauri::command]
 async fn get_disks() -> Result<Vec<DiskInfo>, String> {
     scan::work(|| {
@@ -33,7 +30,6 @@ async fn get_disks() -> Result<Vec<DiskInfo>, String> {
         let vec: Vec<DiskInfo> = disks
             .list()
             .iter()
-            // Фильтруем виртуальные точки монтирования (totalSpace == 0)
             .filter(|disk| disk.total_space() > 0)
             .map(|disk| DiskInfo {
                 name: disk.name().to_str().unwrap_or("").to_string(),
@@ -59,13 +55,12 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
-            // диски
+            locale::set_language,
             get_disks,
             sources::distros,
             sources::linux_usage,
             sources::docker_usage,
             sources::stop_source,
-            // сканирование
             scan::start_scanning,
             scan::stop_scanning,
             view::inspect,
@@ -73,12 +68,10 @@ pub fn run() {
             insights::stop_hash,
             view::reveal,
             view::trash_items,
-            // история
             history::get_history,
             history::manage_history,
             history::open_snapshot,
             history::monitor,
-            // экспорт
             export::export_scan,
         ])
         .run(tauri::generate_context!())

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n.svelte';
   import { arc, hierarchy, treemap } from 'd3';
   import { onMount } from 'svelte';
   import { LayoutGrid, CornerLeftUp } from '@lucide/svelte';
@@ -81,19 +82,19 @@
   });
   const sorted = $derived([...marks].sort((a, b) => a.z - b.z));
   function label(s: Slice) {
-    return (s.item?.name ?? 'Прочее') + ' · ' + bytes(s.size);
+    return (s.item?.name ?? t('other')) + ' · ' + bytes(s.size);
   }
 </script>
 
 <div class="mapbar row wrap">
   <div class="grow cut" {title}>
-    <h2 class="cut">{title}</h2>
+    <h2 class="cut"><bdi>{title}</bdi></h2>
     <small>{subtitle}</small>
   </div>
   <div class="switch">
     {#each ['2D', '3D', 'grid'] as m}
       <button
-        title={m === 'grid' ? 'Прямоугольная карта' : m}
+        title={m === 'grid' ? t('treemap') : m}
         aria-pressed={m === mode}
         onclick={() => {
           mode = m;
@@ -107,7 +108,7 @@
 </div>
 <div class="figure">
   {#key title + mode}
-    <svg viewBox="-236 -222 472 444" aria-label="Распределение размера" role="group">
+    <svg direction="ltr" viewBox="-236 -222 472 444" aria-label={t('distribution')} role="group">
       {#if mode === 'grid'}
         {#each cells as rect, i}
           {@const m = marks[i]}
@@ -134,7 +135,7 @@
             />
             {#if rect.x1 - rect.x0 > 76 && rect.y1 - rect.y0 > 52}
               <text x={rect.x0 - 222} y={rect.y0 - 185} font-size="13" fill="#060d21" font-weight="600">
-                {(m.row.item?.name ?? 'Прочее').slice(0, Math.floor((rect.x1 - rect.x0 - 18) / 10))}
+                {(m.row.item?.name ?? t('other')).slice(0, Math.floor((rect.x1 - rect.x0 - 18) / 10))}
               </text>
               <text x={rect.x0 - 222} y={rect.y0 - 166} font-size="11" fill="#060d21">
                 {bytes(m.row.size)}
@@ -194,11 +195,11 @@
       class="sum"
       class:raised={depth}
       disabled={!up}
-      title={up ? 'На уровень выше' : title}
+      title={up ? t('levelUp') : title}
       onclick={up}
     >
       <b>{bytes(total)}</b><span>
-        {#if up}<CornerLeftUp />Назад{:else}Учтено{/if}
+        {#if up}<CornerLeftUp />{t('back')}{:else}{t('counted')}{/if}
       </span>
     </button>
   {/if}

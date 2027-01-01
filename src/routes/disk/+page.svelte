@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, i18n, reportLabel } from '$lib/i18n.svelte';
   import { onMount, onDestroy } from 'svelte';
   import { goto } from '$app/navigation';
   import { invoke } from '@tauri-apps/api/core';
@@ -169,9 +170,7 @@
     modal.close();
     try {
       const errs = await invoke<string[]>('trash_items', { run, ids: chosen.map((i) => i.id) });
-      note = errs.length
-        ? 'Не удалось переместить в корзину: ' + errs.join('\n')
-        : 'Перемещено в корзину';
+      note = errs.length ? t('trashError') + ': ' + errs.join('\n') : t('trashed');
       if (alive) await start('full');
     } catch (e) {
       note = String(e);
@@ -182,7 +181,7 @@
   async function save(json: boolean) {
     busy = true;
     try {
-      if (await invoke('export_scan', { run, json })) note = 'Экспорт завершён';
+      if (await invoke('export_scan', { run, json })) note = t('exported');
     } catch (e) {
       note = String(e);
     } finally {
@@ -192,18 +191,20 @@
 </script>
 
 {#if note}<div class="notice row" role="status">
-    <span class="grow">{note}</span><button onclick={() => (note = '')} title="Закрыть"><X /></button>
+    <span class="grow">{note}</span><button onclick={() => (note = '')} title={t('close')}>
+      <X />
+    </button>
   </div>{/if}
 {#if error}
   <section class="center stack">
-    <h2>Сканирование не завершено</h2>
+    <h2>{t('incomplete')}</h2>
     <p class="error">{error}</p>
     <div class="row wrap">
-      <button onclick={() => goto('/')}>К дискам</button><button
+      <button onclick={() => goto('/')}>{t('toDrives')}</button><button
         class="primary"
         onclick={() => start('full')}
       >
-        Повторить
+        {t('retry')}
       </button>
     </div>
   </section>
@@ -211,11 +212,11 @@
   <section class="center stack" aria-live="polite">
     <LoaderCircle class="spin" size={40} color="#91a5ff" />
     <h2>{$scanParams?.disk}</h2>
-    {#if status}<p>{status.count.toLocaleString('ru')} объектов · {bytes(status.bytes)}</p>
-      <small>{status.folder}</small>
-      {#if status.skipped}<span class="warn">Пропущено {status.skipped}</span>{/if}
-    {:else}<p>Подготовка индекса…</p>{/if}
-    <button onclick={() => goto('/')}>Отменить</button>
+    {#if status}<p>{status.count.toLocaleString(i18n.lang)} {t('items')} · {bytes(status.bytes)}</p>
+      <small><bdi dir="ltr">{status.folder}</bdi></small>
+      {#if status.skipped}<span class="warn">{t('skipped')} {status.skipped}</span>{/if}
+    {:else}<p>{t('preparing')}</p>{/if}
+    <button onclick={() => goto('/')}>{t('cancel')}</button>
   </section>
 {:else}
   {#if insights}<Insights
@@ -233,14 +234,14 @@
         slices={page.slices}
         total={current.size}
         title={current.name}
-        subtitle={page.engine}
+        subtitle={reportLabel(page.engine)}
         selected={selectedId}
         onpick={selectSlice}
         up={parent ? () => enter(parent!.id) : undefined}
       />
       <div class="row foot">
-        <button class="active" onclick={() => (insights = true)}>Что освободить</button>
-        <button disabled={!parent} onclick={() => parent && enter(parent.id)} title="Наверх">
+        <button class="active" onclick={() => (insights = true)}>{t('cleanup')}</button>
+        <button disabled={!parent} onclick={() => parent && enter(parent.id)} title={t('up')}>
           <ChevronLeft />
         </button>
         <div class="crumbs grow">
@@ -248,17 +249,20 @@
               {c.name}
             </button>{/each}
         </div>
-        <button onclick={() => reveal(current!)} title="Показать в папке"><FolderOpen /></button>
+        <button onclick={() => reveal(current!)} title={t('reveal')}><FolderOpen /></button>
       </div>
       <div class="row wrap foot">
         <small class="grow">
-          {page.count.toLocaleString('ru')} объектов · {date(page.time)}{page.baseline
-            ? ' · ' + delta(page.crumbs[0].delta) + ' с ' + date(page.baseline)
+          {page.count.toLocaleString(i18n.lang)}
+          {t('items')} · {date(page.time)}{page.baseline
+            ? ' · ' + delta(page.crumbs[0].delta) + ' · ' + t('since') + ' ' + date(page.baseline)
             : ''}
         </small>
-        <button disabled={busy} title="Обновить" onclick={() => start('auto')}><RefreshCw /></button>
-        <button disabled={busy} title="Экспорт CSV" onclick={() => save(false)}><Download />CSV</button>
-        <button disabled={busy} title="Экспорт JSON" onclick={() => save(true)}>JSON</button>
+        <button disabled={busy} title={t('refresh')} onclick={() => start('auto')}>
+          <RefreshCw />
+        </button>
+        <button disabled={busy} title={t('csv')} onclick={() => save(false)}><Download />CSV</button>
+        <button disabled={busy} title={t('json')} onclick={() => save(true)}>JSON</button>
       </div>
     </section>
     <section class="inspect stack">
@@ -266,37 +270,39 @@
         <Search class="icon" /><input
           class="grow"
           type="search"
-          placeholder="Поиск по всему индексу"
-          aria-label="Поиск"
+          placeholder={t('searchIndex')}
+          aria-label={t('search')}
           bind:value={text}
           oninput={search}
         />
         <button
           class:active={filters || !!min || !!kind || !!days}
-          title="Фильтры"
+          title={t('filters')}
           onclick={() => (filters = !filters)}
         >
           <SlidersHorizontal />
         </button>
       </div>
       {#if filters}<div class="row wrap">
-          <select aria-label="Тип" bind:value={kind} onchange={search}>
-            <option value="">Всё</option><option value="file">Файлы</option><option value="dir">
-              Папки
+          <select aria-label={t('type')} bind:value={kind} onchange={search}>
+            <option value="">{t('all')}</option><option value="file">{t('files')}</option><option
+              value="dir"
+            >
+              {t('folders')}
             </option>
           </select>
-          <select aria-label="Размер" bind:value={min} onchange={search}>
+          <select aria-label={t('size')} bind:value={min} onchange={search}>
             {#each [0, 10485760, 104857600, 1073741824, 10737418240] as n}<option value={n}>
-                {n ? 'От ' + bytes(n) : 'Размер'}
+                {n ? t('from') + ' ' + bytes(n) : t('size')}
               </option>{/each}
           </select>
-          <select aria-label="Дней без изменений" bind:value={days} onchange={search}>
+          <select aria-label={t('unchanged')} bind:value={days} onchange={search}>
             {#each [0, 30, 90, 180, 365] as n}<option value={n}>
-                {n ? n + '+ дней' : 'Возраст'}
+                {n ? n + '+ ' + t('days') : t('age')}
               </option>{/each}
           </select>
           <button
-            title="Сбросить"
+            title={t('reset')}
             onclick={() => {
               reset();
               read();
@@ -306,13 +312,11 @@
           </button>
         </div>{/if}
       <div class="columns small">
-        <span>{searching ? 'Найдено' : 'Объекты'} · {page.total.toLocaleString('ru')}</span><span
-          title={page.baseline
-            ? 'Сравнение с ' + date(page.baseline)
-            : 'Нет предыдущего полного снимка'}
-        >
-          {page.baseline ? 'С ' + date(page.baseline).slice(0, 5) : 'Изменение'}
-        </span><span>Размер</span>
+        <span>
+          {searching ? t('found') : t('objects')} · {page.total.toLocaleString(i18n.lang)}
+        </span><span title={page.baseline ? t('compared') + ' ' + date(page.baseline) : t('noPrior')}>
+          {page.baseline ? t('since') + ' ' + date(page.baseline, true) : t('change')}
+        </span><span>{t('size')}</span>
       </div>
       <div
         class="list grow"
@@ -330,7 +334,7 @@
           >
             {#if !page.readonly}<input
                 type="checkbox"
-                aria-label={'Выбрать ' + item.name}
+                aria-label={t('select') + ' ' + item.name}
                 checked={chosen.some((x) => x.id === item.id)}
                 disabled={item.locked || busy}
                 onchange={() => toggle(item)}
@@ -359,15 +363,15 @@
                     (e.currentTarget as HTMLImageElement).src =
                       '/fileicons/default_' + (item.dir ? 'folder' : 'file') + '.svg';
                   }}
-                /><span class="cut">{item.name}</span>
+                /><span class="cut"><bdi>{item.name}</bdi></span>
               </span>
               <span class="small">{delta(item.delta)}</span><span>{bytes(item.size)}</span>
             </button>
-            {#if item.dir}<button class="go" title="Открыть папку" onclick={() => enter(item.id)}>
+            {#if item.dir}<button class="go" title={t('openFolder')} onclick={() => enter(item.id)}>
                 <ChevronRight />
               </button>{:else}<span class="go"></span>{/if}
           </div>
-        {:else}<p class="muted">{searching ? 'Совпадений нет' : 'Нет доступных объектов'}</p>{/each}
+        {:else}<p class="muted">{searching ? t('noMatches') : t('noItems')}</p>{/each}
         <div style:height={(page.items.length - end) * 41 + 'px'}></div>
       </div>
       {#if page.total > 100}<div class="row small">
@@ -379,7 +383,9 @@
             }}
           >
             <ChevronLeft />
-          </button>{offset + 1}–{Math.min(page.total, offset + 100)} из {page.total}<button
+          </button>{offset + 1}–{Math.min(page.total, offset + 100)}
+          {t('of')}
+          {page.total}<button
             disabled={offset + 100 >= page.total}
             onclick={() => {
               offset += 100;
@@ -400,27 +406,27 @@
               {s.name}
             </span>{bytes(s.size)}
           </h3>
-          <p class="small" title={s.path}>{s.path}</p>
+          <p class="small" title={s.path}><bdi dir="ltr">{s.path}</bdi></p>
           <div class="row wrap">
-            {#if s.dir}<button class="active" onclick={() => enter(s.id)}>Открыть</button>{/if}<button
-              onclick={() => reveal(s)}
-            >
-              <FolderOpen />Показать в папке
+            {#if s.dir}<button class="active" onclick={() => enter(s.id)}>
+                {t('open')}
+              </button>{/if}<button onclick={() => reveal(s)}>
+              <FolderOpen />{t('reveal')}
             </button>
-            {#if s.locked && !page.readonly}<small class="warn">Защищено</small>{/if}
+            {#if s.locked && !page.readonly}<small class="warn">{t('protected')}</small>{/if}
             {#if !s.locked}<button onclick={() => toggle(s)}>
-                {chosen.some((x) => x.id === s.id) ? 'Снять выбор' : 'Выбрать'}
+                {chosen.some((x) => x.id === s.id) ? t('deselect') : t('select')}
               </button>{/if}
             {#if s.stamp}<small>{date(s.stamp / 1000)}</small>{/if}
           </div>
-        {:else if other}<h3>Прочее · {bytes(other)}</h3>
-          <small>Небольшие объекты объединены только на карте. Все доступны в списке.</small>{/if}
+        {:else if other}<h3>{t('other')} · {bytes(other)}</h3>
+          <small>{t('grouped')}</small>{/if}
       </div>
       {#if !page.readonly}
         <div
           class="row drop"
           role="region"
-          aria-label="Корзина"
+          aria-label={t('trash')}
           ondragover={(e) => e.preventDefault()}
           ondrop={(e) => {
             e.preventDefault();
@@ -428,35 +434,37 @@
             drag = undefined;
           }}
         >
-          {#if chosen.length}<button onclick={() => (chosen = [])} title="Сбросить выбор">
+          {#if chosen.length}<button onclick={() => (chosen = [])} title={t('clearSelection')}>
               <X />
             </button><button class="danger grow" disabled={busy} onclick={() => modal.showModal()}>
-              <Trash2 />В корзину · {chosen.length}
+              <Trash2 />{t('moveTrash')} · {chosen.length}
             </button>
-          {:else}<small>Отметьте объекты или перетащите их сюда</small>{/if}
+          {:else}<small>{t('drop')}</small>{/if}
         </div>
       {/if}
     </section>
   </div>
   {#if page.skipped || page.errors.length}<details>
-      <summary>Пропущено объектов · {page.skipped} — подробности</summary>{#each page.errors as e}<p>
+      <summary>{t('skipped')} · {page.skipped} — {t('details')}</summary>{#each page.errors as e}<p>
           {e}
         </p>{/each}
     </details>{/if}
 {/if}
 <dialog bind:this={modal}>
   <div class="stack">
-    <h2>Переместить в корзину?</h2>
+    <h2>{t('confirmTrash')}</h2>
     <p>
-      Папки будут перемещены целиком. Orbita пропустит их при обнаружении защищённых или недоступных
-      объектов.
+      {t('trashWarning')}
     </p>
     <ul>
-      {#each chosen as c}<li>{c.path} · {bytes(c.size)}</li>{/each}
+      {#each chosen as c}<li><bdi dir="ltr">{c.path}</bdi> · {bytes(c.size)}</li>{/each}
     </ul>
     <div class="row">
-      <button onclick={() => modal.close()}>Отмена</button><button class="danger" onclick={remove}>
-        В корзину
+      <button onclick={() => modal.close()}>{t('cancel')}</button><button
+        class="danger"
+        onclick={remove}
+      >
+        {t('moveTrash')}
       </button>
     </div>
   </div>
@@ -496,7 +504,7 @@
   }
   .inspect {
     background: var(--panel);
-    border-left: 1px solid var(--line);
+    border-inline-start: 1px solid var(--line);
     padding: 16px 14px;
     min-height: 0;
     gap: 8px;
@@ -510,11 +518,11 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) 83px 86px;
     gap: 5px;
-    text-align: right;
+    text-align: end;
     font-size: 12px;
   }
   .columns > *:first-child {
-    text-align: left;
+    text-align: start;
   }
   .columns.small {
     padding: 0 31px 0 29px;
@@ -531,6 +539,9 @@
   .entry.current {
     background: color-mix(in srgb, var(--tone) 15%, transparent);
     box-shadow: inset 3px 0 var(--tone);
+  }
+  :global([dir='rtl']) .entry.current {
+    box-shadow: inset -3px 0 var(--tone);
   }
   .entry .columns {
     padding: 6px;
@@ -593,7 +604,7 @@
     .inspect {
       height: 540px;
       padding: 12px 8px;
-      border-left: none;
+      border-inline-start: none;
       border-top: 1px solid var(--line);
     }
   }

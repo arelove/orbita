@@ -1,3 +1,4 @@
+use crate::locale::tr;
 use crate::{safety, scan::*, sources::execute};
 use serde::Deserialize;
 use std::{fs, path::Path, process::Command};
@@ -19,11 +20,11 @@ pub fn scan(
     progress: &impl Fn(usize, u64, u64, String),
 ) -> Result<Index, String> {
     if !path.is_absolute() || !path.is_dir() {
-        return Err("Папка недоступна".into());
+        return Err(tr("unavailable").into());
     }
     fs::read_dir(path).map_err(|e| e.to_string())?;
     if safety::link(&fs::symlink_metadata(path).map_err(|e| e.to_string())?) {
-        return Err("Выберите обычную папку".into());
+        return Err(tr("ordinary").into());
     }
     let mut exe = std::env::current_exe().map_err(|e| e.to_string())?;
     #[cfg(test)]
@@ -33,7 +34,7 @@ pub fn scan(
         exe.push("sidecar");
     }
     exe.set_file_name(if cfg!(windows) { "pdu.exe" } else { "pdu" });
-    progress(0, 0, 0, "Запущен резервный сканер pdu…".into());
+    progress(0, 0, 0, tr("pduStart").into());
     let (out, err, ok) = execute(
         Command::new(exe)
             .args([
@@ -52,11 +53,11 @@ pub fn scan(
         return Err(format!("pdu: {err}"));
     }
     let data: Output =
-        serde_json::from_slice(&out).map_err(|e| format!("Ошибка формата pdu: {e}"))?;
+        serde_json::from_slice(&out).map_err(|e| format!("{}: {e}", tr("pduFormat")))?;
     let mut index = Index {
         root: path.into(),
         time: now(),
-        engine: "pdu · резервный".into(),
+        engine: "pduMode".into(),
         ..Default::default()
     };
     for line in err.lines().filter(|l| !l.trim().is_empty()) {
@@ -70,7 +71,7 @@ pub fn scan(
             path.into()
         } else {
             if Path::new(&entry.name).file_name() != Some(entry.name.as_ref()) {
-                return Err("Некорректный путь pdu".into());
+                return Err(tr("pduPath").into());
             }
             index.path(parent).join(&entry.name)
         };
