@@ -1,547 +1,156 @@
 <script lang="ts">
-  import { onMount, onDestroy } from 'svelte';
-  import { goto } from '$app/navigation';
-  import { invoke } from '@tauri-apps/api/core';
-  import { listen, type UnlistenFn } from '@tauri-apps/api/event';
-  import { save } from '@tauri-apps/plugin-dialog';
-  import * as d3 from 'd3';
-  import { getIconForFile, getIconForFolder } from 'vscode-icons-js';
-  import { scanParams, osMul, scanError } from '$lib/stores';
-  import { itemMap, diskItemToD3Hierarchy, buildFullPath } from '$lib/pruneData';
-  import { getChart } from '$lib/d3chart';
-  import FileLine from '$lib/components/FileLine.svelte';
-  import ParentFolder from '$lib/components/ParentFolder.svelte';
-  import type { D3DiskNode, DiskItem, ScanStatus } from '$lib/types';
-
-  // ─── State ─────────────────────────────────────────────────────────────────
-  let params = $derived($scanParams);
-  let mul = $derived($osMul);
-
-  type ViewState = 'loading' | 'disk' | 'error';
-  let view = $state<ViewState>('loading');
-  let status = $state<ScanStatus | null>(null);
-
-  let svgEl = $state<SVGSVGElement | undefined>(undefined);
-  // FIX non_reactive_update: d3Chart объявлен через $state
-  let d3Chart = $state<ReturnType<typeof getChart> | null>(null);
-
-  let focusedDirectory = $state<D3DiskNode | null>(null);
-  let hoveredItem = $state<DiskItem | null>(null);
-
-  let rawTreeJson = $state<string | null>(null);
-  let rootNode = $state<D3DiskNode | null>(null);
-
-  let deleteList = $state<D3DiskNode[]>([]);
-  let deleteMap = $state(new Map<string, boolean>());
-  let isDeleting = $state(false);
-  let deleteProgress = $state({ current: 0, total: 0 });
-
-  let showConfirmModal = $state(false);
-
-  let isExporting = $state(false);
-  let showExportMenu = $state(false);
-
-  let searchQuery = $state('');
-
-  let toastMessage = $state<string | null>(null);
-  let toastIsError = $state(false);
-  let toastTimeout: ReturnType<typeof setTimeout> | null = null;
-
-  let dragOverDeleteZone = $state(false);
-  let draggingItem: D3DiskNode | null = null;
-
-  let mounted = true;
-
-  let unlistenStatus: UnlistenFn | null = null;
-  let unlistenCompleted: UnlistenFn | null = null;
-  let unlistenTerminated: UnlistenFn | null = null;
-  let baseDataD3: D3DiskNode | null = null;
-
-  // ─── Прогресс ──────────────────────────────────────────────────────────────
-  const cappedTotal = $derived(
-    Math.min(status?.total ?? 0, params?.used ?? 0)
-  );
-  const scanPercent = $derived(
-    params?.used
-      ? ((cappedTotal / params.used) * 100).toFixed(1)
-      : '0.0'
-  );
-
-  const filteredChildren = $derived(
-    (() => {
-      if (!focusedDirectory?.children) return [];
-      const q = searchQuery.trim().toLowerCase();
-      if (!q) return focusedDirectory.children;
-      return focusedDirectory.children.filter((c) =>
-        c.data.name.toLowerCase().includes(q)
-      );
-    })()
-  );
-
-  // ─── Lifecycle ─────────────────────────────────────────────────────────────
-  onMount(async () => {
-    if (!params) { goto('/'); return; }
-
-    unlistenStatus = await listen<ScanStatus>('scan_status', (event) => {
-      if (!mounted) return;
-      status = event.payload;
-    });
-
-    unlistenCompleted = await listen<string>('scan_completed', async (event) => {
-      if (!mounted) return;
-      try {
-        const parsed = JSON.parse(event.payload);
-        const raw = parsed.tree ?? parsed;
-        const mapped = itemMap(raw);
-        baseDataD3 = diskItemToD3Hierarchy(mapped as DiskItem);
-        rawTreeJson = JSON.stringify(buildExportTree(baseDataD3));
-        rootNode = baseDataD3;
-        view = 'disk';
-        const totalBytes = baseDataD3.data.sizeBytes || baseDataD3.data.size || 0;
-        const itemCount = status?.items ?? 0;
-        invoke('add_history_entry', {
-          path: params!.disk,
-          totalBytes,
-          itemCount,
-        }).catch(console.error);
-      } catch (e) {
-        console.error('Failed to parse scan data:', e);
-        showToast('Failed to parse scan results', true);
-      }
-    });
-
-    unlistenTerminated = await listen<number | null>('scan_terminated', (event) => {
-      if (!mounted) return;
-      if (view === 'loading' && event.payload !== 0 && event.payload !== null) {
-        view = 'error';
-      }
-    });
-
-    invoke('start_scanning', {
-      path: params.disk,
-      ratio: params.fullscan ? '0' : '0.001',
-    }).catch((e) => {
-      if (mounted) { view = 'error'; showToast(String(e), true); }
-    });
-  });
-
-  onDestroy(() => {
-    mounted = false;
-    unlistenStatus?.();
-    unlistenCompleted?.();
-    unlistenTerminated?.();
-    if (params) invoke('stop_scanning').catch(() => {});
-    if (toastTimeout) clearTimeout(toastTimeout);
-  });
-
-  // ─── Toast ─────────────────────────────────────────────────────────────────
-  function showToast(msg: string, isError = false) {
-    toastMessage = msg;
-    toastIsError = isError;
-    if (toastTimeout) clearTimeout(toastTimeout);
-    toastTimeout = setTimeout(() => { toastMessage = null; }, 4000);
-  }
-
-  // ─── Chart init ────────────────────────────────────────────────────────────
-  $effect(() => {
-    if (view === 'disk' && svgEl && baseDataD3) {
-      d3.select(svgEl).selectAll('*').remove();
-      focusedDirectory = baseDataD3;
-      d3Chart = getChart(
-        baseDataD3, svgEl,
-        {
-          centerHover: (_, p) => { hoveredItem = { ...p.data }; },
-          arcHover:    (_, p) => { hoveredItem = { ...p.data }; },
-          arcClicked:  (_, p) => { focusedDirectory = p; searchQuery = ''; },
-        },
-        mul
-      );
-    }
-  });
-
-  // ─── Drag & Drop ──────────────────────────────────────────────────────────
-  function onFileDragStart(item: D3DiskNode) { draggingItem = item; }
-  function onDeleteZoneDragOver(e: DragEvent) { e.preventDefault(); dragOverDeleteZone = true; }
-  function onDeleteZoneDragLeave() { dragOverDeleteZone = false; }
-  function onDeleteZoneDrop(e: DragEvent) {
-    e.preventDefault();
-    dragOverDeleteZone = false;
-    if (!draggingItem) return;
-    const item = draggingItem;
-    draggingItem = null;
-    if (!deleteMap.has(item.data.id)) {
-      deleteMap.set(item.data.id, true);
-      deleteList = [...deleteList, item];
-    }
-  }
-
-  function clearDeleteList() {
-    deleteList = [];
-    deleteMap = new Map();
-  }
-
-  // ─── Удаление ──────────────────────────────────────────────────────────────
-  function requestDelete() { showConfirmModal = true; }
-  function cancelDelete()  { showConfirmModal = false; }
-
-  async function confirmDelete() {
-    showConfirmModal = false;
-    isDeleting = true;
-    deleteProgress = { current: 0, total: deleteList.length };
-    const successful: D3DiskNode[] = [];
-    const errors: string[] = [];
-    for (const node of deleteList) {
-      const nodePath = buildFullPath(node);
-      try {
-        await invoke('delete_path', { path: nodePath });
-        successful.push(node);
-      } catch (e) {
-        errors.push(`${node.data.name}: ${String(e)}`);
-      }
-      deleteProgress = { ...deleteProgress, current: deleteProgress.current + 1 };
-    }
-    d3Chart?.deleteNodes(successful);
-    isDeleting = false;
-    if (errors.length > 0) {
-      scanError.set(errors.join('\n'));
-      showToast(`${errors.length} item(s) failed to delete`, true);
-    } else {
-      showToast(`Moved ${successful.length} item(s) to Trash`);
-    }
-    clearDeleteList();
-  }
-
-  // ─── Экспорт ───────────────────────────────────────────────────────────────
-  function buildExportTree(node: D3DiskNode): object {
-    return {
-      name: node.data.name,
-      path: node.data.id,
-      sizeBytes: node.data.sizeBytes || node.data.size || 0,
-      isDirectory: node.data.isDirectory,
-      children: (node.children ?? []).map(buildExportTree),
-    };
-  }
-
-  async function exportAs(format: 'csv' | 'json') {
-    showExportMenu = false;
-    if (!rawTreeJson || !rootNode) return;
-    isExporting = true;
-    try {
-      const diskName = (params?.disk ?? 'scan').split('/').at(-1) || 'scan';
-      const defaultName = `${diskName}-${new Date().toISOString().slice(0, 10)}.${format}`;
-      const destPath = await save({
-        defaultPath: defaultName,
-        filters: format === 'csv'
-          ? [{ name: 'CSV', extensions: ['csv'] }]
-          : [{ name: 'JSON', extensions: ['json'] }],
-      });
-      if (!destPath) return;
-      const command = format === 'csv' ? 'export_csv' : 'export_json';
-      await invoke(command, { treeJson: rawTreeJson, destPath });
-      showToast(`Exported to ${destPath.split('/').at(-1) ?? destPath}`);
-    } catch (e) {
-      showToast(`Export failed: ${String(e)}`, true);
-    } finally {
-      isExporting = false;
-    }
-  }
-
-  function onDocumentClick() {
-    if (showExportMenu) showExportMenu = false;
-  }
-
-  function onOpenedInFinder() { showToast('Opened in Finder'); }
-  function onFileLineNavigate() { searchQuery = ''; }
+ import {onMount,onDestroy} from 'svelte'
+ import {goto} from '$app/navigation'
+ import {invoke} from '@tauri-apps/api/core'
+ import {listen} from '@tauri-apps/api/event'
+ import {FolderOpen,RefreshCw,Search,SlidersHorizontal,Trash2,ChevronLeft,ChevronRight,LoaderCircle,File,Folder,Download,X} from '@lucide/svelte'
+ import {getIconForFile,getIconForFolder} from 'vscode-icons-js'
+ import {bytes,delta,scanParams,palette,date} from '$lib/stores'
+ import type {Progress,Page,Item,Slice} from '$lib/types'
+ import SpaceMap from '$lib/components/SpaceMap.svelte'
+ let run=$state(''),status=$state<Progress|null>(null),page=$state.raw<Page|null>(null)
+ let error=$state(''),note=$state(''),busy=$state(false),loading=$state(true),alive=true
+ let text=$state(''),min=$state(0),days=$state(0),kind=$state(''),filters=$state(false),folder=$state(0),offset=$state(0)
+ let chosen=$state.raw<Item[]>([]),selected=$state.raw<Item|null>(null),other=$state(0),modal:HTMLDialogElement
+ let list=$state<HTMLDivElement>(),drag:Item|undefined
+ let timer:ReturnType<typeof setTimeout>,serial=0
+ const searching=$derived(!!(text||min||days||kind))
+ const current=$derived(page?.crumbs.at(-1))
+ const parent=$derived(page?.crumbs.at(-2))
+ const selectedId=$derived(other?-2:selected?.id??-1)
+ function reset(){text='';min=0;days=0;kind='';offset=0}
+ function query(){return {text,min,days,kind,folder,offset}}
+ async function read(){
+   const req=++serial
+   clearTimeout(timer)
+   try{
+    const p=await invoke<Page>('inspect',{run,query:query()})
+    if(!alive||req!==serial)return
+    page=p;selected=p.items[0]??null;other=0;if(list)list.scrollTop=0
+   }catch(e){if(req===serial)error=String(e)}
+ }
+ function search(){offset=0;serial++;clearTimeout(timer);timer=setTimeout(read,230)}
+ function enter(id:number){reset();folder=id;read()}
+ function pick(item:Item){selected=item;other=0}
+ function selectSlice(s:Slice){if(s.item){if(selected?.id===s.item.id&&s.item.dir)enter(s.item.id);else pick(s.item)}else{other=s.size;selected=null}}
+ function toggle(item:Item){if(item.locked)return;chosen=chosen.some(x=>x.id===item.id)?chosen.filter(x=>x.id!==item.id):[...chosen,item]}
+ async function reveal(item:Item){try{await invoke('reveal',{run,id:item.id})}catch(e){note=String(e)}}
+ async function start(mode?:string){
+    const params=$scanParams
+    if(!params){goto('/');return}
+    serial++;clearTimeout(timer);reset();folder=0;page=null;status=null;chosen=[];selected=null;error='';loading=true
+    const id=run=crypto.randomUUID()
+    try{
+       await invoke('start_scanning',{run,path:params.disk,mode:mode??params.mode})
+       if(alive&&id===run)await read()
+    }catch(e){if(id===run)error=String(e)}
+    finally{if(id===run)loading=false}
+ }
+ onMount(()=>{
+   const sub=listen<Progress>('scan_status',e=>{if(alive&&e.payload.run===run)status=e.payload})
+   sub.then(()=>{if(alive)start()}).catch(e=>{error=String(e);loading=false})
+   return()=>{sub.then(f=>f()).catch(()=>{})}
+ })
+ onDestroy(()=>{alive=false;clearTimeout(timer);if(run)invoke('stop_scanning',{run}).catch(()=>{})})
+ async function remove(){
+   busy=true;modal.close()
+   try{
+     const errs=await invoke<string[]>('trash_items',{run,ids:chosen.map(i=>i.id)})
+     note=errs.length?'Не удалось переместить в корзину: '+errs.join('\n'):'Перемещено в корзину'
+     if(alive)await start('full')
+   }catch(e){note=String(e)}finally{busy=false}
+ }
+ async function save(json:boolean){
+   busy=true
+   try{if(await invoke('export_scan',{run,json}))note='Экспорт завершён'}catch(e){note=String(e)}finally{busy=false}
+ }
 </script>
-
-{#if showExportMenu}
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div
-    class="fixed inset-0 z-10"
-    onclick={onDocumentClick}
-    onkeydown={() => {}}
-    role="presentation"
-  ></div>
+{#if note}<div class="notice row" role="status"><span class="grow">{note}</span><button onclick={()=>note=''} title="Закрыть"><X/></button></div>{/if}
+{#if error}
+ <section class="center stack"><h2>Сканирование не завершено</h2><p class="error">{error}</p>
+ <div class="row wrap"><button onclick={()=>goto('/')}>К дискам</button><button class="primary" onclick={()=>start('full')}>Повторить</button></div></section>
+{:else if loading||!page||!current}
+ <section class="center stack" aria-live="polite">
+ <LoaderCircle class="spin" size={40} color="#91a5ff"/><h2>{$scanParams?.disk}</h2>
+ {#if status}<p>{status.count.toLocaleString('ru')} объектов · {bytes(status.bytes)}</p><small>{status.folder}</small>
+ {#if status.skipped}<span class="warn">Пропущено {status.skipped}</span>{/if}
+ {:else}<p>Подготовка индекса…</p>{/if}
+ <button onclick={()=>goto('/')}>Отменить</button></section>
+{:else}
+ <div class="workspace">
+ <section class="map stack">
+ <SpaceMap slices={page.slices} total={current.size} title={current.name} subtitle={page.engine} selected={selectedId} onpick={selectSlice} up={parent?()=>enter(parent!.id):undefined}/>
+ <div class="row foot">
+ <button disabled={!parent} onclick={()=>parent&&enter(parent.id)} title="Наверх"><ChevronLeft/></button>
+ <div class="crumbs grow">{#each page.crumbs as c}<button title={c.path} onclick={()=>enter(c.id)}>{c.name}</button>{/each}</div>
+ <button onclick={()=>reveal(current!)} title="Показать в папке"><FolderOpen/></button>
+ </div>
+ <div class="row wrap foot"><small class="grow">{page.count.toLocaleString('ru')} объектов · {date(page.time)}</small>
+ <button disabled={busy} title="Обновить" onclick={()=>start('auto')}><RefreshCw/></button>
+ <button disabled={busy} title="Экспорт CSV" onclick={()=>save(false)}><Download/>CSV</button>
+ <button disabled={busy} title="Экспорт JSON" onclick={()=>save(true)}>JSON</button></div>
+ </section>
+ <section class="inspect stack">
+ <div class="row"><Search class="icon"/><input class="grow" type="search" placeholder="Поиск по всему индексу" aria-label="Поиск" bind:value={text} oninput={search}/>
+ <button class:active={filters||!!min||!!kind||!!days} title="Фильтры" onclick={()=>filters=!filters}><SlidersHorizontal/></button></div>
+ {#if filters}<div class="row wrap">
+ <select aria-label="Тип" bind:value={kind} onchange={search}><option value="">Всё</option><option value="file">Файлы</option><option value="dir">Папки</option></select>
+ <select aria-label="Размер" bind:value={min} onchange={search}>{#each [0,10485760,104857600,1073741824,10737418240] as n}<option value={n}>{n?'От '+bytes(n):'Размер'}</option>{/each}</select>
+ <select aria-label="Дней без изменений" bind:value={days} onchange={search}>{#each [0,30,90,180,365] as n}<option value={n}>{n?n+'+ дней':'Возраст'}</option>{/each}</select>
+ <button title="Сбросить" onclick={()=>{reset();read()}}><X/></button></div>{/if}
+ <div class="columns small"><span>{searching?'Найдено':'Объекты'} · {page.total.toLocaleString('ru')}</span><span>Изменение</span><span>Размер</span></div>
+ <div class="list grow" bind:this={list}>
+ {#each page.items as item (item.id)}
+ {@const pos=page.slices.findIndex(s=>s.item?.id===item.id)}
+ <div class="entry row" class:current={selected?.id===item.id} style:--tone={pos>=0?palette[pos%palette.length]:'#8495b5'}>
+ {#if !page.readonly}<input type="checkbox" aria-label={'Выбрать '+item.name} checked={chosen.some(x=>x.id===item.id)} disabled={item.locked||busy} onchange={()=>toggle(item)}/>{/if}
+ <button class="columns grow" draggable={!item.locked} ondragstart={()=>drag=item} ondragend={()=>drag=undefined} title={item.path} onclick={()=>pick(item)} ondblclick={()=>item.dir?enter(item.id):reveal(item)} oncontextmenu={e=>{e.preventDefault();reveal(item)}}>
+ <span class="row cut"><i></i><img alt="" width="17" height="17" src={'/fileicons/'+(item.dir?getIconForFolder(item.name):getIconForFile(item.name))} onerror={e=>{(e.currentTarget as HTMLImageElement).src='/fileicons/default_'+(item.dir?'folder':'file')+'.svg'}}/><span class="cut">{item.name}</span></span>
+ <span class="small">{delta(item.delta)}</span><span>{bytes(item.size)}</span></button>
+ {#if item.dir}<button class="go" title="Открыть папку" onclick={()=>enter(item.id)}><ChevronRight/></button>{:else}<span class="go"></span>{/if}
+ </div>
+ {:else}<p class="muted">{searching?'Совпадений нет':'Нет доступных объектов'}</p>{/each}
+ </div>
+ {#if page.total>100}<div class="row small"><button disabled={offset===0} onclick={()=>{offset-=100;read()}}><ChevronLeft/></button>{offset+1}–{Math.min(page.total,offset+100)} из {page.total}<button disabled={offset+100>=page.total} onclick={()=>{offset+=100;read()}}><ChevronRight/></button></div>{/if}
+ <div class="detail">
+ {#if selected}
+ {@const s=selected}
+ <h3 class="row">{#if s.dir}<Folder class="icon"/>{:else}<File class="icon"/>{/if}<span class="grow cut" title={s.name}>{s.name}</span>{bytes(s.size)}</h3>
+ <p class="small" title={s.path}>{s.path}</p>
+ <div class="row wrap">{#if s.dir}<button class="active" onclick={()=>enter(s.id)}>Открыть</button>{/if}<button onclick={()=>reveal(s)}><FolderOpen/>Показать в папке</button>
+ {#if s.stamp}<small>{date(s.stamp/1000)}</small>{/if}</div>
+ {:else if other}<h3>Прочее · {bytes(other)}</h3><small>Небольшие объекты объединены только на карте. Все доступны в списке.</small>{/if}
+ </div>
+ {#if !page.readonly}
+ <div class="row drop" role="region" aria-label="Корзина" ondragover={e=>e.preventDefault()} ondrop={e=>{e.preventDefault();if(drag&&!chosen.includes(drag))toggle(drag);drag=undefined}}>
+ {#if chosen.length}<button onclick={()=>chosen=[]} title="Сбросить выбор"><X/></button><button class="danger grow" disabled={busy} onclick={()=>modal.showModal()}><Trash2/>В корзину · {chosen.length}</button>
+ {:else}<small>Отметьте объекты или перетащите их сюда</small>{/if}
+ </div>
+ {/if}
+ </section>
+ </div>
+ {#if page.skipped||page.errors.length}<details><summary>Пропущено объектов · {page.skipped} — подробности</summary>{#each page.errors as e}<p>{e}</p>{/each}</details>{/if}
 {/if}
-
-<!-- ─── Toast ───────────────────────────────────────────────────────────────── -->
-{#if toastMessage}
-  <div
-    class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-lg text-white text-sm shadow-xl
-           max-w-sm text-center border transition-all
-           {toastIsError
-             ? 'bg-red-900/90 border-red-700'
-             : 'bg-gray-800/95 border-gray-600'}"
-    role="alert"
-  >
-    {toastMessage}
-  </div>
-{/if}
-
-<!-- ─── Модалка подтверждения удаления ──────────────────────────────────────── -->
-{#if showConfirmModal}
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div
-    class="fixed inset-0 z-40 bg-black/70 flex items-center justify-center"
-    role="dialog"
-    aria-modal="true"
-    tabindex="-1"
-    onclick={cancelDelete}
-    onkeydown={(e) => e.key === 'Escape' && cancelDelete()}
-  >
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div
-      class="bg-gray-900 border border-gray-700 rounded-xl p-6 w-80 shadow-2xl"
-      onclick={(e) => e.stopPropagation()}
-      onkeydown={() => {}}
-    >
-      <h2 class="text-white font-semibold text-base mb-1">Move to Trash?</h2>
-      <p class="text-gray-400 text-xs mb-3">
-        {deleteList.length} item{deleteList.length > 1 ? 's' : ''} will be moved to the system trash.
-        You can restore them from there.
-      </p>
-      <ul class="mb-4 max-h-36 overflow-y-auto space-y-1 pr-1">
-        {#each deleteList as node (node.data.id)}
-          <li class="flex items-center gap-2 text-xs text-gray-300">
-            <img
-              src="/fileicons/{node.data.isDirectory
-                ? getIconForFolder(node.data.name)
-                : getIconForFile(node.data.name)}"
-              onerror={(e) => {
-                (e.target as HTMLImageElement).src = node.data.isDirectory
-                  ? '/fileicons/default_folder.svg'
-                  : '/fileicons/default_file.svg';
-              }}
-              class="w-4 h-4 shrink-0"
-              alt=""
-              aria-hidden="true"
-            />
-            <span class="truncate">{node.data.name}</span>
-          </li>
-        {/each}
-      </ul>
-      <div class="flex gap-2">
-        <button
-          onclick={cancelDelete}
-          class="flex-1 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-sm text-white transition-colors border border-gray-600"
-        >
-          Cancel
-        </button>
-        <button
-          onclick={confirmDelete}
-          class="flex-1 py-2 rounded-lg bg-red-700 hover:bg-red-600 text-sm text-white font-medium transition-colors"
-        >
-          Move to Trash
-        </button>
-      </div>
-    </div>
-  </div>
-{/if}
-
-<!-- ─── Loading ──────────────────────────────────────────────────────────────── -->
-{#if view === 'loading'}
-  <div class="flex-1 flex flex-col justify-center items-center text-white gap-6">
-    <img
-      src={params?.isDirectory ? '/fileicons/default_folder.svg' : '/fileicons/default_root_folder.svg'}
-      class="w-16 h-16 opacity-60"
-      alt="disk"
-      aria-hidden="true"
-    />
-    {#if status}
-      <div class="w-2/3 text-center">
-        <p class="text-base font-medium mb-4">Scanning {params?.disk}… {scanPercent}%</p>
-        <div class="w-full bg-gray-700 rounded-full h-2.5 overflow-hidden">
-          <div
-            class="bg-blue-500 h-2.5 rounded-full transition-all duration-300"
-            style="width: {scanPercent}%"
-          ></div>
-        </div>
-        <p class="mt-2 text-xs text-gray-400">
-          {status.items.toLocaleString()} items scanned
-          {#if status.errors > 0}
-            <span class="text-red-400 ml-2">· {status.errors} errors</span>
-          {/if}
-        </p>
-      </div>
-    {:else}
-      <p class="text-gray-400 text-sm">Starting scan…</p>
-    {/if}
-    <button
-      onclick={() => goto('/')}
-      class="flex items-center gap-1.5 px-6 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-sm transition-colors border border-gray-600"
-    >
-      <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
-      </svg>
-      Back
-    </button>
-  </div>
-
-<!-- ─── Error ────────────────────────────────────────────────────────────────── -->
-{:else if view === 'error'}
-  <div class="flex-1 flex flex-col justify-center items-center text-white gap-4">
-    <svg class="w-12 h-12 text-red-400 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-      <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
-    </svg>
-    <p class="text-base font-medium">Scan failed</p>
-    <p class="text-sm text-gray-400 text-center max-w-xs">
-      Could not scan <span class="text-gray-200 font-mono text-xs">{params?.disk}</span>.
-      The path may be inaccessible or the scanner process crashed.
-    </p>
-    <button
-      onclick={() => goto('/')}
-      class="flex items-center gap-1.5 px-6 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-sm transition-colors border border-gray-600"
-    >
-      <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
-      </svg>
-      Back
-    </button>
-  </div>
-
-<!-- ─── Disk View ─────────────────────────────────────────────────────────────── -->
-{:else if view === 'disk'}
-  <div class="flex-1 flex overflow-hidden">
-    <div class="flex-1 flex items-center justify-center p-2 min-w-0">
-      <svg bind:this={svgEl} width="100%" style="max-height: calc(100vh - 40px)"></svg>
-    </div>
-
-    <div class="w-80 bg-gray-900 flex flex-col p-2 shrink-0">
-
-      <div class="flex items-center gap-1">
-        <div class="flex-1 min-w-0">
-          {#if focusedDirectory}
-            <ParentFolder {focusedDirectory} {d3Chart} />
-          {/if}
-        </div>
-
-        <div class="relative shrink-0">
-          <button
-            onclick={(e) => { e.stopPropagation(); showExportMenu = !showExportMenu; }}
-            disabled={isExporting}
-            class="flex items-center gap-1 px-2 py-1.5 rounded-md bg-gray-800 hover:bg-gray-700
-                   border border-gray-600 text-gray-300 hover:text-white text-xs transition-colors
-                   disabled:opacity-40 disabled:cursor-not-allowed"
-            title="Export scan results"
-          >
-            {#if isExporting}
-              <svg class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" d="M12 3v3m0 12v3M3 12h3m12 0h3"/>
-              </svg>
-            {:else}
-              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
-              </svg>
-            {/if}
-            Export
-          </button>
-
-          {#if showExportMenu}
-            <div
-              class="absolute right-0 top-full mt-1 z-20 bg-gray-800 border border-gray-600
-                     rounded-lg shadow-xl overflow-hidden min-w-32"
-            >
-              <button
-                onclick={() => exportAs('csv')}
-                class="w-full text-left px-3 py-2 text-xs text-gray-200 hover:bg-gray-700 transition-colors flex items-center gap-2"
-              >
-                <img src="/fileicons/file_type_excel.svg" class="w-4 h-4 shrink-0" alt="" aria-hidden="true" />
-                Export as CSV
-              </button>
-              <button
-                onclick={() => exportAs('json')}
-                class="w-full text-left px-3 py-2 text-xs text-gray-200 hover:bg-gray-700 transition-colors flex items-center gap-2"
-              >
-                <img src="/fileicons/file_type_json.svg" class="w-4 h-4 shrink-0" alt="" aria-hidden="true" />
-                Export as JSON
-              </button>
-            </div>
-          {/if}
-        </div>
-      </div>
-
-      <div class="mt-1 relative">
-        <svg
-          class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-500 pointer-events-none"
-          fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"
-        >
-          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/>
-        </svg>
-        <input
-          type="text"
-          placeholder="Search in folder…"
-          bind:value={searchQuery}
-          class="w-full pl-8 pr-7 py-1.5 text-xs rounded-md bg-gray-800 border border-gray-700
-                 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 transition-colors"
-        />
-        {#if searchQuery}
-          <button
-            onclick={() => (searchQuery = '')}
-            class="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white transition-colors flex items-center"
-            aria-label="Clear search"
-          >
-            <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
-            </svg>
-          </button>
-        {/if}
-      </div>
-
-      <div class="flex-1 overflow-y-auto mt-1" style="min-height: 0">
-        {#if filteredChildren.length === 0 && searchQuery}
-          <p class="text-xs text-gray-600 text-center mt-6">No matches for "{searchQuery}"</p>
-        {:else}
-          {#each filteredChildren as item (item.data.id)}
-            <FileLine
-              {item}
-              {hoveredItem}
-              {d3Chart}
-              inDeleteList={deleteMap.has(item.data.id)}
-              onDragStart={onFileDragStart}
-              onOpenedInFinder={onOpenedInFinder}
-              onNavigated={onFileLineNavigate}
-            />
-          {/each}
-        {/if}
-      </div>
-
-      <!-- svelte-ignore a11y_no_static_element_interactions -->
-      <div
-        class="mt-1 shrink-0 rounded-lg border border-dashed p-2 text-center text-sm transition-colors
-          {dragOverDeleteZone
-            ? 'border-red-500 bg-red-900/20 text-red-400'
-            : 'border-gray-600 text-gray-500'}"
-        role="region"
-        aria-label="Delete zone"
-        ondragover={onDeleteZoneDragOver}
-        ondragleave={onDeleteZoneDragLeave}
-        ondrop={onDeleteZoneDrop}
-      >
-        {#if deleteList.length === 0}
-          <span class="text-xs">Drag files here to delete</span>
-        {:else}
-          <div class="mb-2 text-xs">
-            {deleteList.length} item{deleteList.length > 1 ? 's' : ''} selected —
-            <button class="underline hover:text-white" onclick={clearDeleteList}>Clear</button>
-          </div>
-          <button
-            onclick={requestDelete}
-            disabled={isDeleting}
-            class="w-full py-2 px-4 rounded-lg text-white text-sm font-medium transition-colors
-              bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500
-              disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-          >
-            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-            </svg>
-            {#if isDeleting}
-              Moving {deleteProgress.current} / {deleteProgress.total} to Trash…
-            {:else}
-              Move {deleteList.length} item{deleteList.length > 1 ? 's' : ''} to Trash
-            {/if}
-          </button>
-        {/if}
-      </div>
-    </div>
-  </div>
-{/if}
+<dialog bind:this={modal}>
+ <div class="stack"><h2>Переместить в корзину?</h2><p>Папки будут перемещены со всем содержимым, включая пропущенные объекты.</p>
+ <ul>{#each chosen as c}<li>{c.path} · {bytes(c.size)}</li>{/each}</ul>
+ <div class="row"><button onclick={()=>modal.close()}>Отмена</button><button class="danger" onclick={remove}>В корзину</button></div></div>
+</dialog>
+<style>
+ .workspace{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(410px,1fr);flex:1;min-height:420px;grid-template-rows:minmax(0,1fr)}
+ .map{padding:18px 20px 10px;background:radial-gradient(ellipse at center,#6079ff13,transparent 70%);gap:4px;min-height:0}
+ .foot{gap:2px}.crumbs{display:flex;overflow:auto;direction:rtl;justify-content:safe flex-end;flex-direction:row-reverse}.crumbs button{white-space:nowrap;max-width:230px;display:block;overflow:hidden;text-overflow:ellipsis;direction:ltr}
+ .inspect{background:var(--panel);border-left:1px solid var(--line);padding:16px 14px;min-height:0;gap:8px;overflow:auto}
+ .list{overflow:auto;min-height:95px}.columns{display:grid;grid-template-columns:minmax(0,1fr) 83px 86px;gap:5px;text-align:right;font-size:12px}
+ .columns>*:first-child{text-align:left}.columns.small{padding:0 31px 0 29px}
+ .entry{border-radius:8px;padding:0 3px 0 9px;gap:1px;min-height:41px}
+ .entry:hover{background:#ffffff07}.entry.current{background:color-mix(in srgb,var(--tone) 15%,transparent);box-shadow:inset 3px 0 var(--tone)}
+ .entry .columns{padding:6px;min-height:41px}.go{width:24px;padding:2px}
+ .entry i{width:8px;height:8px;border-radius:2px;flex-shrink:0;background:var(--tone)}
+ .entry img{flex:none}.detail{border-top:1px solid var(--line);padding:10px 4px 0}
+ .detail p,ul,.notice span{overflow:auto;max-height:80px;overflow-wrap:anywhere;margin:5px 0}ul{max-height:40vh}
+ .notice{padding:5px 15px;color:var(--accent);white-space:pre-wrap}
+ .drop{border:1px dashed #3d4968;padding:6px;border-radius:9px;justify-content:center}
+ details{max-height:140px;overflow:auto;flex:none}
+ @media(max-width:810px){.workspace{display:flex;flex-direction:column;flex:none}.map{height:clamp(360px,65vh,560px)}.inspect{height:540px;padding:12px 8px;border-left:none;border-top:1px solid var(--line)}}
+</style>

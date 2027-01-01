@@ -34,7 +34,7 @@
   }
 
   function rescan(entry: HistoryEntry) {
-    scanParams.set({ disk: entry.path, used: entry.totalBytes, fullscan: false, isDirectory: true });
+    scanParams.set({disk:entry.path,mode:'auto'});
     goto('/disk');
   }
 
