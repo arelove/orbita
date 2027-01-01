@@ -10,7 +10,7 @@ const MAX_ENTRIES: usize = 50;
 #[serde(rename_all = "camelCase")]
 pub struct HistoryEntry {
     pub path: String,
-    pub scanned_at: u64,   // Unix timestamp (секунды)
+    pub scanned_at: u64, // Unix timestamp (секунды)
     pub total_bytes: u64,
     pub item_count: u64,
 }
@@ -20,8 +20,12 @@ fn history_path(app: &tauri::AppHandle) -> Option<PathBuf> {
 }
 
 fn load_raw(app: &tauri::AppHandle) -> Vec<HistoryEntry> {
-    let Some(path) = history_path(app) else { return vec![] };
-    let Ok(data) = fs::read_to_string(&path) else { return vec![] };
+    let Some(path) = history_path(app) else {
+        return vec![];
+    };
+    let Ok(data) = fs::read_to_string(&path) else {
+        return vec![];
+    };
     serde_json::from_str(&data).unwrap_or_default()
 }
 
