@@ -26,14 +26,19 @@ pub fn scan(
     if safety::link(&fs::symlink_metadata(path).map_err(|e| e.to_string())?) {
         return Err(tr("ordinary").into());
     }
-    let mut exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    #[cfg(not(test))]
+    let exe = std::env::current_exe()
+        .map_err(|e| e.to_string())?
+        .with_file_name(format!("pdu{}", std::env::consts::EXE_SUFFIX));
+    // Cargo's test executable directory varies by toolchain and build layout.
     #[cfg(test)]
-    {
-        exe.pop();
-        exe.pop();
-        exe.push("sidecar");
-    }
-    exe.set_file_name(if cfg!(windows) { "pdu.exe" } else { "pdu" });
+    let exe = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("bin")
+        .join(format!(
+            "pdu-{}{}",
+            env!("TAURI_ENV_TARGET_TRIPLE"),
+            std::env::consts::EXE_SUFFIX
+        ));
     progress(0, 0, 0, tr("pduStart").into());
     let (out, err, ok) = execute(
         Command::new(exe)
