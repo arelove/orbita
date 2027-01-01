@@ -1,73 +1,103 @@
-use serde::Deserialize;
-use serde_json::Value;
-use std::fs;
+use crate::scan::*;
+use std::io::{BufWriter, Write};
+use tauri_plugin_dialog::DialogExt;
 
-/// Узел дерева, пришедший с фронта для экспорта
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ExportNode {
-    pub name: String,
-    pub path: String,
-    pub size_bytes: u64,
-    pub is_directory: bool,
-    #[serde(default)]
-    pub children: Vec<ExportNode>,
-}
-
-/// Рекурсивно собирает плоский CSV из дерева.
-/// Каждая строка: path, name, type, size_bytes, size_human
-fn flatten_to_csv_rows(node: &ExportNode, rows: &mut Vec<String>) {
-    let kind = if node.is_directory { "directory" } else { "file" };
-    let human = format_bytes(node.size_bytes);
-
-    // FIX #11: экранируем кавычки и оборачиваем в кавычки и path, и name —
-    // имена файлов тоже могут содержать запятые.
-    let escaped_path = node.path.replace('"', "\"\"");
-    let escaped_name = node.name.replace('"', "\"\"");
-
-    rows.push(format!(
-        "\"{}\",\"{}\",{},{},\"{}\"",
-        escaped_path, escaped_name, kind, node.size_bytes, human
-    ));
-    for child in &node.children {
-        flatten_to_csv_rows(child, rows);
-    }
-}
-
-fn format_bytes(bytes: u64) -> String {
-    const KB: u64 = 1_000;
-    const MB: u64 = 1_000 * KB;
-    const GB: u64 = 1_000 * MB;
-    if bytes >= GB {
-        format!("{:.2} GB", bytes as f64 / GB as f64)
-    } else if bytes >= MB {
-        format!("{:.1} MB", bytes as f64 / MB as f64)
-    } else if bytes >= KB {
-        format!("{:.0} KB", bytes as f64 / KB as f64)
+fn cell(s: &str) -> String {
+    let prefix = if s.starts_with(['=', '+', '-', '@', '\t', '\r', '\n']) {
+        "'"
     } else {
-        format!("{} B", bytes)
+        ""
+    };
+    format!("\"{prefix}{}\"", s.replace('"', "\"\""))
+}
+fn write_tree(index: &Index, id: Id, out: &mut impl Write) -> std::io::Result<()> {
+    let n = &index.nodes[id];
+    write!(
+        out,
+        "{{\"name\":{},\"path\":{},\"sizeBytes\":{},\"isDirectory\":{},\"children\":[",
+        serde_json::json!(n.name),
+        serde_json::json!(index.path(id).display().to_string()),
+        n.size,
+        n.dir
+    )?;
+    for (pos, &child) in n.children.iter().enumerate() {
+        if pos > 0 {
+            out.write_all(b",")?
+        }
+        write_tree(index, child, out)?;
     }
+    out.write_all(b"]}")
 }
-
-/// Экспортирует дерево в CSV файл по указанному пути.
-#[tauri::command]
-pub fn export_csv(tree_json: String, dest_path: String) -> Result<(), String> {
-    let node: ExportNode =
-        serde_json::from_str(&tree_json).map_err(|e| format!("Parse error: {}", e))?;
-
-    // FIX #11: добавлена колонка name
-    let mut rows = vec!["path,name,type,size_bytes,size_human".to_string()];
-    flatten_to_csv_rows(&node, &mut rows);
-
-    let csv = rows.join("\n");
-    fs::write(&dest_path, csv).map_err(|e| format!("Write error: {}", e))
+fn export(index: &Index, json: bool, file: std::fs::File) -> std::io::Result<()> {
+    let mut out = BufWriter::new(file);
+    if json {
+        write_tree(index, 0, &mut out)?
+    } else {
+        writeln!(out, "path,name,type,size_bytes,size_human")?;
+        for (i, n) in index.nodes.iter().enumerate() {
+            writeln!(
+                out,
+                "{},{},{},{},{:.3} MiB",
+                cell(&index.path(i).display().to_string()),
+                cell(&n.name),
+                if n.dir { "directory" } else { "file" },
+                n.size,
+                n.size as f64 / 1048576.
+            )?;
+        }
+    }
+    out.flush()
 }
-
-/// Экспортирует дерево в JSON файл по указанному пути (pretty-printed).
 #[tauri::command]
-pub fn export_json(tree_json: String, dest_path: String) -> Result<(), String> {
-    let value: Value =
-        serde_json::from_str(&tree_json).map_err(|e| format!("Parse error: {}", e))?;
-    let pretty = serde_json::to_string_pretty(&value).map_err(|e| format!("Serialize error: {}", e))?;
-    fs::write(&dest_path, pretty).map_err(|e| format!("Write error: {}", e))
+pub async fn export_scan(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, Scans>,
+    run: String,
+    json: bool,
+) -> Result<bool, String> {
+    let index = state.get(&run)?;
+    work(move || {
+        let format = if json { "json" } else { "csv" };
+        let Some(dest) = app
+            .dialog()
+            .file()
+            .add_filter(format, &[format])
+            .set_file_name(format!("orbita-{}.{format}", index.time))
+            .blocking_save_file()
+        else {
+            return Ok(false);
+        };
+        let path = dest.into_path().map_err(|e| e.to_string())?;
+        let file = std::fs::File::create(path).map_err(|e| e.to_string())?;
+        export(&index, json, file).map_err(|e| e.to_string())?;
+        Ok(true)
+    })
+    .await
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn exports_quoted_unicode() {
+        let mut i = Index {
+            root: "test".into(),
+            ..Default::default()
+        };
+        i.nodes.push(Node {
+            dir: true,
+            ..Default::default()
+        });
+        i.nodes.push(Node {
+            name: "отчёт, июнь.txt".into(),
+            size: 45,
+            ..Default::default()
+        });
+        i.finish().unwrap();
+        let mut out = vec![];
+        write_tree(&i, 0, &mut out).unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&out).unwrap();
+        assert_eq!(json["sizeBytes"], 45);
+        assert_eq!(json["children"][0]["isDirectory"], false);
+        assert_eq!(cell("=5,9"), "\"'=5,9\"");
+    }
 }

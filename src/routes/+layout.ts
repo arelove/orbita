@@ -1,4 +1,3 @@
-// Tauri использует static adapter — SPA режим
-// FIX #13: prerender = false — избегаем конфликта с динамическими маршрутами
+// Tauri loads the static SvelteKit SPA without prerendered routes.
 export const prerender = false;
 export const ssr = false;

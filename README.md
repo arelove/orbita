@@ -1,4 +1,3 @@
-
 <div align="center">
 
 <img src="docs/images/icon.svg" width="400" alt="Orbita icon">
@@ -13,11 +12,7 @@ Orbita visualizes your disk usage as an interactive sunburst chart, lets you dri
 [![Tauri 2](https://img.shields.io/badge/Tauri-2.x-FFC131?logo=tauri)](https://tauri.app)
 [![Svelte 5](https://img.shields.io/badge/Svelte-5.x-FF3E00?logo=svelte)](https://svelte.dev)
 [![Rust](https://img.shields.io/badge/Rust-2021-CE422B?logo=rust)](https://www.rust-lang.org)
-[![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows)](https://github.com/arelove/infinity-loop/releases)
-
-[![Share on X](https://img.shields.io/badge/share-000000?logo=x&logoColor=white)](https://x.com/intent/tweet?text=Check%20out%20Infinity%20Loop%20%E2%80%94%20an%20AI%20knowledge%20graph%20explorer%20built%20with%20Tauri%20%2B%20Svelte%20%2B%20Rust%20%F0%9F%94%8D%E2%9C%A8%20https://github.com/arelove/infinity-loop)
-[![Share on Reddit](https://img.shields.io/badge/share-FF4500?logo=reddit&logoColor=white)](https://www.reddit.com/submit?title=Infinity%20Loop%20%E2%80%94%20AI%20knowledge%20graph%20explorer%20built%20with%20Tauri%20%2B%20Rust&url=https://github.com/arelove/infinity-loop)
-[![Share on Telegram](https://img.shields.io/badge/share-0088CC?logo=telegram&logoColor=white)](https://t.me/share/url?url=https://github.com/arelove/infinity-loop&text=Infinity%20Loop%20%E2%80%94%20AI%20knowledge%20graph%20explorer)
+[![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows)](https://github.com/arelove/orbita/releases)
 
 </div>
 
@@ -25,30 +20,12 @@ Orbita visualizes your disk usage as an interactive sunburst chart, lets you dri
 
 ## Features
 
-- **Interactive sunburst chart** — built with D3 v7, shows the full directory tree at a glance
-- **Real-time scan progress** — streamed directly from the Rust backend as pdu processes files
-- **Scan history** — persists the last 50 scanned paths with timestamps and sizes
-- **Export to CSV / JSON** — saves the full directory tree with per-entry sizes
-- **Move to trash** — safe deletion with system-directory protection on all platforms
-- **Reveal in Finder / Explorer / Files** — opens the parent folder with the item selected
-- **Custom titlebar** — native window controls on macOS, custom on Windows/Linux
-- **Transparent window** — glass-style UI with deep dark background; Linux falls back to solid
-- **File type icons** — over 900 file type icons via vscode-icons
-
----
-
-## Stack
-
-| Layer | Technology |
-| --- | --- |
-| Frontend | SvelteKit 2, Svelte 5 (runes) |
-| Styles | Tailwind CSS 3 |
-| Chart | D3 v7 (sunburst) |
-| Desktop shell | Tauri v2 |
-| Scan engine | [parallel-disk-usage](https://github.com/KSXGitHub/parallel-disk-usage) (sidecar) |
-| Rust deps | sysinfo 0.32, tauri-plugin-shell, trash 3, regex |
-
----
+- Explore a disk or folder using flat or raised SVG rings and a rectangular treemap. Small entries share a sector and stay individually searchable.
+- Search the entire index by name or extension and filter by type, minimum size and modification age.
+- Switch the interface language in the title bar. English is the default. Russian, Arabic (right-to-left) and Simplified Chinese are available. The choice persists locally. Native OS diagnostics and raw Docker CLI output keep their original language.
+- Open **Free up space** for cache and build suggestions, a project breakdown and an optional duplicate scan. Review paths before moving anything to the system trash.
+- Inspect WSL and Docker separately from the local disk. These views are read-only.
+- Compare local snapshots, enable daily growth alerts for selected paths, or export the whole current tree as CSV or JSON.
 
 ## Requirements
 
@@ -75,7 +52,7 @@ The dev server runs on port `9034`. Tauri picks it up automatically via `devUrl`
 
 ### pdu sidecar
 
-The scan engine is `pdu` ([parallel-disk-usage](https://github.com/KSXGitHub/parallel-disk-usage)), shipped as a prebuilt sidecar binary for each platform. The binaries live in `src-tauri/bin/` and are declared in `tauri.conf.json`:
+The optional fallback scanner is `pdu` ([parallel-disk-usage](https://github.com/KSXGitHub/parallel-disk-usage)), shipped as a prebuilt sidecar binary for each platform. The binaries live in `src-tauri/bin/` and are declared in `tauri.conf.json`:
 
 ```json
 "externalBin": ["bin/pdu"]
@@ -97,65 +74,88 @@ cargo install parallel-disk-usage --target <your-target> --root ./out
 
 ---
 
-## Project structure
+## How scans work
 
-```text
-src/
-  routes/
-    +layout.svelte        # App shell: splash screen, TitleBar, OS detection
-    +layout.ts            # SPA mode (prerender = false, ssr = false)
-    +page.svelte          # Disk list
-    disk/+page.svelte     # Scan view with D3 sunburst chart
-    history/+page.svelte  # Scan history
-  lib/
-    stores.ts             # Svelte stores: scanParams, osMul, osPlatform
-    types.ts              # TypeScript interfaces
-    pruneData.ts          # D3 hierarchy preprocessing
-    d3chart.ts            # Sunburst chart implementation
-    components/
-      TitleBar.svelte     # Custom window titlebar
-      DiskItem.svelte     # Disk card with usage bar
-      FileLine.svelte     # File/folder row with size and actions
-      ParentFolder.svelte # Breadcrumb / current folder indicator
-      Splash.svelte       # Animated splash screen
+`src-tauri/src/scan.rs` builds an in-memory index with a parent ID per entry.
+The default walker reads directories in bounded parallel batches. Sequential mode
+uses a single directory at a time. Symlinks, Windows reparse points, special files
+and nested Unix filesystems are excluded. The app reports unreadable paths and
+keeps up to 100 examples. File sizes are logical bytes. Hard links, sparse or
+compressed files, filesystem metadata and skipped paths can all make the sum
+differ from the allocated space reported by the OS.
 
-src-tauri/
-  src/
-    lib.rs                # Tauri commands: get_disks, start/stop_scanning,
-                          #   show_in_folder, delete_path
-    scan.rs               # pdu sidecar launch, stdout/stderr streaming
-    history.rs            # Scan history persistence (JSON in app data dir)
-    export.rs             # CSV and JSON export commands
-    main.rs               # Entry point
-  capabilities/
-    default.json          # Tauri v2 permissions
-  Cargo.toml
-  tauri.conf.json
+On Windows, automatic scans can reuse a cached index when the volume
+and NTFS journal are accessible. Orbita checks the volume, root identity,
+journal ID and valid USN range. It rereads changed, previously inaccessible and untracked directories. Journal gaps, hard-link changes and incompatible records trigger a regular walk. The MFT option reads directory references
+from the volume and still obtains file metadata from the normal walker.
+Orbita never creates a journal or elevates privileges. Use full mode to bypass
+cached results. The separate pdu fallback requires a matching sidecar next to
+the executable and limits its JSON to 256 MiB.
+
+`view.rs` returns the selected folder, a bounded chart and up to 100 entries
+per request. `SpaceMap.svelte` renders only the current projection. The list
+mounts rows near the viewport. The chart uses two levels and retains the
+remaining bytes as **Other**. Export streams from the Rust index.
+
+### Review and deletion
+
+`insights.rs` groups common build outputs and caches. Duplicate analysis
+groups non-empty files by length, samples both ends, then compares SHA-256
+of matching candidates. Hard links are grouped by filesystem identity.
+Each report returns up to 2,000 rows. Totals are estimates for review.
+No cleanup is automatic.
+
+Trash operations require IDs from the active live scan. Orbita checks paths,
+protected locations, links and changes before moving an item. It also checks
+directory contents before a move, ignores nested selections and refreshes the
+scan afterwards. A move to the trash may not release space until the trash is
+emptied. Historical snapshots have no trash actions.
+
+### Snapshots
+
+Orbita stores paths, file metadata and compressed trees in `orbita.sqlite3`
+in the application data directory. It imports old JSON history as metadata.
+There are up to 50 entries and 512 MiB of compressed trees. Older entries
+may keep only their summary. The database is local and unencrypted. Use
+**History** to disable recording, remove snapshots or clear the database.
+
+The live view compares complete scans with a snapshot about seven days old
+when available, otherwise with the last complete scan. The history list
+compares consecutive scans. An optional bell on a complete entry enables
+growth checks roughly once a day while Orbita is running, including when
+minimized. Clearing history also clears watches.
+
+### External sources
+
+WSL discovery lists installed distributions without starting them.
+Opening an inactive distribution requires a separate start action.
+The Linux view uses GNU du and find, omitting mounted Windows drives under
+/mnt. The VHDX allocation on Windows is displayed separately. Docker uses
+the local CLI and a local named pipe or Unix socket. It reports categories
+and detailed output from docker system df. Neither environment is added
+to local disk totals. Orbita does not prune images, remove volumes or compact
+virtual disks.
+
+### Checks
+
+```bash
+npm run check
+npm run build
+cargo test --manifest-path src-tauri/Cargo.toml --lib
+cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
 ```
 
----
+On Windows, run these optional checks from the repository root. The drive
+benchmark reads metadata across `C:\` and stores compressed snapshots in
+an in-memory database. It reports both scan time and time including snapshot
+storage. The live checks require an active local Docker engine and can start
+the Ubuntu WSL distribution. The journal check creates and removes a probe
+file in the system temporary directory.
 
-## Architecture notes
-
-### Scan pipeline
-
-1. Frontend calls `start_scanning(path, ratio)` via Tauri IPC.
-2. `scan.rs` spawns `pdu` as a sidecar process with `--json-output --progress --min-ratio=<ratio>`.
-3. `pdu` stdout is emitted as a `scan_completed` event carrying the full JSON tree.
-4. `pdu` stderr lines are parsed with a compiled regex (`OnceLock<Regex>`) and emitted as `scan_status` events containing item count, total, and error count.
-5. On `stop_scanning`, the child process is killed via the stored `CommandChild` under a `Mutex`.
-
-When scanning the filesystem root (`/`), system directories (`/dev`, `/proc`, `/sys`, etc.) are excluded before passing paths to `pdu`.
-
-### Delete safety
-
-`delete_path` canonicalizes the path before acting and refuses to delete known system directories on all platforms. Files are moved to the OS trash via the `trash` crate rather than deleted permanently.
-
-### History
-
-Scan history is stored as JSON in the platform app data directory (`app.path().app_data_dir()`), capped at 50 entries. Rescanning the same path updates the existing entry rather than creating a duplicate.
-
----
+```powershell
+cargo test --manifest-path src-tauri/Cargo.toml --release --lib benchmark_drive -- --ignored --nocapture
+cargo test --manifest-path src-tauri/Cargo.toml --release --lib live_ -- --ignored --nocapture
+```
 
 ## Generating icons
 
@@ -175,7 +175,7 @@ This populates `src-tauri/icons/` with all formats required by macOS, Windows, L
 npm run tauri build
 ```
 
-Release profile is configured for small binary size (`opt-level = "s"`, `lto = true`, `strip = true`, `codegen-units = 1`).
+Release profile is configured for speed (`opt-level = 3`, `lto = true`, `strip = true`, `codegen-units = 1`).
 
 ---
 
