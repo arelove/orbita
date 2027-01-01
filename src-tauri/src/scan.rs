@@ -28,6 +28,9 @@ pub struct Node {
 }
 #[derive(Default, Serialize, Deserialize)]
 pub struct Index {
+    #[cfg(windows)]
+    #[serde(default)]
+    pub ntfs: Option<crate::ntfs::Stamp>,
     pub root: PathBuf,
     pub nodes: Vec<Node>,
     pub errors: Vec<String>,
@@ -337,7 +340,25 @@ pub async fn start_scanning(
                 },
             );
         };
-        let mut index = native(&path, &cancel, mode != "serial", &progress)?;
+        let mut index = if mode == "pdu" {
+            crate::fallback::scan(&path, &cancel, &progress)?
+        } else {
+            #[cfg(windows)]
+            let fast = if mode != "serial" {
+                crate::ntfs::scan(&app, &path, &mode, &cancel, &progress)
+            } else {
+                None
+            };
+            #[cfg(not(windows))]
+            let fast: Option<Index> = None;
+            match fast {
+                Some(i) => i,
+                None => {
+                    check(&cancel)?;
+                    native(&path, &cancel, mode != "serial", progress)?
+                }
+            }
+        };
         check(&cancel)?;
         progress(
             index.nodes.len() - 1,

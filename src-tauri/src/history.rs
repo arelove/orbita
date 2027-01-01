@@ -106,7 +106,7 @@ fn compare(index: &mut Index, prior: &Index) {
         }
     }
 }
-fn enabled(db: &Connection) -> Result<bool> {
+pub fn enabled(db: &Connection) -> Result<bool> {
     db.query_row(
         "SELECT NOT EXISTS(SELECT 1 FROM preferences WHERE name='cache' AND value='off')",
         [],

@@ -22,7 +22,7 @@
  <button title="Обновить" disabled={loading} onclick={load}><RefreshCw/></button>
  <button class="primary" onclick={choose}><FolderOpen/>Выбрать папку</button></div>
  <div class="row wrap"><label for="mode" class="muted">Сканирование</label>
- <select id="mode" bind:value={mode}><option value="auto">Автоматическое</option><option value="full">Полное</option><option value="serial">Последовательное · HDD</option></select></div>
+ <select id="mode" bind:value={mode}><option value="auto">Автоматическое</option><option value="full">Полное</option><option value="serial">Последовательное · HDD</option>{#if $osPlatform==='windows'}<option value="mft">NTFS · индекс MFT</option>{/if}<option value="pdu">Резервный · pdu</option></select></div>
  {#if error}<p class="error">{error}</p>{/if}
  {#each disks as disk}
  {@const used=disk.totalSpace-disk.availableSpace}

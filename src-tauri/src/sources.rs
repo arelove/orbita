@@ -336,6 +336,21 @@ pub async fn docker_usage(
 mod tests {
     use super::*;
     #[test]
+    #[cfg(windows)]
+    #[ignore = "requires WSL"]
+    fn list_installed_distros() {
+        let before = list(&Cancel::default()).unwrap();
+        for d in before {
+            println!(
+                "{} · WSL {} · running={} · VHD detected={}",
+                d.name,
+                d.version,
+                d.running,
+                d.vhd.is_some()
+            );
+        }
+    }
+    #[test]
     fn parses_wsl() {
         assert_eq!(decode(&[85, 0, 98, 0]), "Ub");
         let r = du(b"3\t/home\0\x31\t/var\0\x36\t/\0", "/", "private".into()).unwrap();

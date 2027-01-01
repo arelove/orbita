@@ -135,7 +135,7 @@ pub fn stop_hash(state: tauri::State<HashJob>, run: String) {
     }
 }
 
-fn identify(f: &File) -> Result<(u64, u64), String> {
+pub(crate) fn identify(f: &File) -> Result<(u64, u64), String> {
     #[cfg(windows)]
     {
         use std::os::windows::io::AsRawHandle;

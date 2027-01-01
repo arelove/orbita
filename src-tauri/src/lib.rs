@@ -1,6 +1,9 @@
 mod export;
+mod fallback;
 mod history;
 mod insights;
+#[cfg(windows)]
+mod ntfs;
 mod scan;
 mod sources;
 
