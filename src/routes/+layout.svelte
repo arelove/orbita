@@ -4,11 +4,25 @@
  import {osPlatform} from '$lib/stores';
  import {platform} from '@tauri-apps/plugin-os';
  import {onMount} from 'svelte';
+ import {page} from '$app/stores'
+ import {HardDrive,Terminal,Boxes} from '@lucide/svelte'
+ import Environments from '$lib/components/Environments.svelte'
+ let source=$state('disk')
+ $effect(()=>{const path=$page.url.pathname;if(path)source='disk'})
  let {children}=$props();
  onMount(()=>{try{osPlatform.set(platform())}catch{osPlatform.set('unknown')}})
 </script>
 <svelte:head><title>Orbita</title></svelte:head>
 <div class="shell">
 <TitleBar/>
-<main>{@render children()}</main>
+{#if $page.url.pathname!=='/history'}
+ <nav class="row">
+ <button class:active={source==='disk'} onclick={()=>source='disk'}><HardDrive/>Локально</button>
+ {#if $osPlatform==='windows'}<button class:active={source==='WSL'} onclick={()=>source='WSL'}><Terminal/>WSL</button>{/if}
+ <button class:active={source==='Docker'} onclick={()=>source='Docker'}><Boxes/>Docker</button>
+ </nav>
+ {/if}
+<main class:hidden={source!=='disk'}>{@render children()}</main>
+{#if source!=='disk'}<main>{#key source}<Environments {source}/>{/key}</main>{/if}
+<style>nav{padding:7px 14px;border-bottom:1px solid var(--line)}.hidden{display:none}</style>
 </div>

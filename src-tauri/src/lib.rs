@@ -2,6 +2,7 @@ mod export;
 mod history;
 mod insights;
 mod scan;
+mod sources;
 
 mod safety;
 mod view;
@@ -45,6 +46,7 @@ fn get_disks() -> Result<Vec<DiskInfo>, String> {
 pub fn run() {
     tauri::Builder::default()
         .manage(scan::Scans::default())
+        .manage(sources::SourceJob::default())
         .manage(insights::HashJob::default())
         .plugin(tauri_plugin_os::init())
         .plugin(tauri_plugin_opener::init())
@@ -53,6 +55,10 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             // диски
             get_disks,
+            sources::distros,
+            sources::linux_usage,
+            sources::docker_usage,
+            sources::stop_source,
             // сканирование
             scan::start_scanning,
             scan::stop_scanning,

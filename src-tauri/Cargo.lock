@@ -2601,6 +2601,7 @@ dependencies = [
  "tauri-plugin-os",
  "trash",
  "windows-sys 0.52.0",
+ "winreg",
 ]
 
 [[package]]
