@@ -43,7 +43,7 @@
     serial++;clearTimeout(timer);reset();folder=0;page=null;status=null;chosen=[];selected=null;error='';loading=true
     const id=run=crypto.randomUUID()
     try{
-       await invoke('start_scanning',{run,path:params.disk,mode:mode??params.mode})
+       if(!mode&&params.snapshot)await invoke('open_snapshot',{run,id:params.snapshot});else await invoke('start_scanning',{run,path:params.disk,mode:mode??params.mode})
        if(alive&&id===run)await read()
     }catch(e){if(id===run)error=String(e)}
     finally{if(id===run)loading=false}
@@ -88,7 +88,7 @@
  <div class="crumbs grow">{#each page.crumbs as c}<button title={c.path} onclick={()=>enter(c.id)}>{c.name}</button>{/each}</div>
  <button onclick={()=>reveal(current!)} title="Показать в папке"><FolderOpen/></button>
  </div>
- <div class="row wrap foot"><small class="grow">{page.count.toLocaleString('ru')} объектов · {date(page.time)}</small>
+ <div class="row wrap foot"><small class="grow">{page.count.toLocaleString('ru')} объектов · {date(page.time)}{page.baseline?' · '+delta(page.crumbs[0].delta)+' с '+date(page.baseline):''}</small>
  <button disabled={busy} title="Обновить" onclick={()=>start('auto')}><RefreshCw/></button>
  <button disabled={busy} title="Экспорт CSV" onclick={()=>save(false)}><Download/>CSV</button>
  <button disabled={busy} title="Экспорт JSON" onclick={()=>save(true)}>JSON</button></div>
@@ -101,7 +101,7 @@
  <select aria-label="Размер" bind:value={min} onchange={search}>{#each [0,10485760,104857600,1073741824,10737418240] as n}<option value={n}>{n?'От '+bytes(n):'Размер'}</option>{/each}</select>
  <select aria-label="Дней без изменений" bind:value={days} onchange={search}>{#each [0,30,90,180,365] as n}<option value={n}>{n?n+'+ дней':'Возраст'}</option>{/each}</select>
  <button title="Сбросить" onclick={()=>{reset();read()}}><X/></button></div>{/if}
- <div class="columns small"><span>{searching?'Найдено':'Объекты'} · {page.total.toLocaleString('ru')}</span><span>Изменение</span><span>Размер</span></div>
+ <div class="columns small"><span>{searching?'Найдено':'Объекты'} · {page.total.toLocaleString('ru')}</span><span title={page.baseline?'Сравнение с '+date(page.baseline):'Нет предыдущего полного снимка'}>{page.baseline?'С '+date(page.baseline).slice(0,5):'Изменение'}</span><span>Размер</span></div>
  <div class="list grow" bind:this={list}>
  {#each page.items as item (item.id)}
  {@const pos=page.slices.findIndex(s=>s.item?.id===item.id)}

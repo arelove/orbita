@@ -36,6 +36,8 @@ pub struct Index {
     pub time: u64,
     #[serde(skip)]
     pub readonly: bool,
+    #[serde(skip)]
+    pub baseline: Option<u64>,
 }
 impl Index {
     pub fn issue(&mut self, err: String) {
@@ -335,14 +337,17 @@ pub async fn start_scanning(
                 },
             );
         };
-        let index = native(&path, &cancel, mode != "serial", progress)?;
+        let mut index = native(&path, &cancel, mode != "serial", &progress)?;
         check(&cancel)?;
-        let _ = crate::history::add_history_entry(
-            app.clone(),
-            path.display().to_string(),
+        progress(
+            index.nodes.len() - 1,
             index.nodes[0].size,
-            index.nodes.len() as u64 - 1,
+            index.skipped,
+            "Подготовка снимка…".into(),
         );
+        if let Err(e) = crate::history::record(&app, &mut index, &cancel) {
+            index.errors.push(format!("Снимок не сохранён: {e}"))
+        }
         app.state::<Scans>().publish(&cancel, index)
     })
     .await

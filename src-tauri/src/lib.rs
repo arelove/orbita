@@ -69,9 +69,9 @@ pub fn run() {
             view::trash_items,
             // история
             history::get_history,
-            history::add_history_entry,
-            history::remove_history_entry,
-            history::clear_history,
+            history::manage_history,
+            history::open_snapshot,
+            history::monitor,
             // экспорт
             export::export_scan,
         ])

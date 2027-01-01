@@ -47,6 +47,7 @@ pub struct Page {
     count: usize,
     time: u64,
     readonly: bool,
+    baseline: Option<u64>,
 }
 #[derive(Deserialize, Default)]
 pub struct Query {
@@ -152,6 +153,7 @@ fn page(index: &Index, q: Query) -> Result<Page, String> {
         count: index.nodes.len() - 1,
         time: index.time,
         readonly: index.readonly,
+        baseline: index.baseline,
     })
 }
 #[tauri::command]
