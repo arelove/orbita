@@ -2,6 +2,7 @@
 //! sequence numbers). Missing identities, journal gaps or unknown formats
 //! invalidate the fast path, never the ability to do a regular scan.
 use crate::{history, scan::*};
+use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{HashMap, HashSet},
@@ -41,7 +42,11 @@ fn ioctl<T>(f: &File, code: u32, input: &T, buf: &mut [u8]) -> std::io::Result<u
         DeviceIoControl(
             f.as_raw_handle() as _,
             code,
-            (input as *const T).cast(),
+            if size_of::<T>() == 0 {
+                std::ptr::null()
+            } else {
+                (input as *const T).cast()
+            },
             size_of::<T>() as u32,
             buf.as_mut_ptr().cast(),
             buf.len() as u32,
@@ -123,7 +128,9 @@ fn mft(volume: &File, c: &Cancel) -> Option<Names> {
 }
 
 fn changed(volume: &File, stamp: &Stamp, end: i64, c: &Cancel) -> Option<HashSet<u64>> {
-    let mut input = READ_USN_JOURNAL_DATA_V0 {
+    let mut input = READ_USN_JOURNAL_DATA_V1 {
+        MinMajorVersion: 2,
+        MaxMajorVersion: 2,
         StartUsn: stamp.next,
         ReasonMask: u32::MAX,
         ReturnOnlyOnClose: 0,
@@ -135,7 +142,14 @@ fn changed(volume: &File, stamp: &Stamp, end: i64, c: &Cancel) -> Option<HashSet
     let mut dirty = HashSet::new();
     while input.StartUsn < end {
         check(c).ok()?;
-        let size = ioctl(volume, FSCTL_READ_USN_JOURNAL, &input, &mut buf).ok()?;
+        let size = ioctl(
+            volume,
+            FSCTL_READ_UNPRIVILEGED_USN_JOURNAL,
+            &input,
+            &mut buf,
+        )
+        .or_else(|_| ioctl(volume, FSCTL_READ_USN_JOURNAL, &input, &mut buf))
+        .ok()?;
         let next = u64_at(buf.get(..size)?, 0)? as i64;
         if next <= input.StartUsn {
             return None;
@@ -143,6 +157,8 @@ fn changed(volume: &File, stamp: &Stamp, end: i64, c: &Cancel) -> Option<HashSet
         records(&buf[8..size], |r| {
             let reason = u32_at(r, 40)?;
             if reason & USN_REASON_HARD_LINK_CHANGE != 0 {
+                #[cfg(test)]
+                eprintln!("Journal invalidated by a hard link change");
                 return None;
             }
             dirty.insert(u64_at(r, 16)?);
@@ -164,55 +180,109 @@ fn refresh(
 ) -> Option<Index> {
     let mut stamp = old.ntfs.take()?;
     let ids = std::mem::take(&mut stamp.dirs);
+    if old.skipped > 0 && old.retry.is_empty() {
+        return None;
+    }
+    let retry: HashSet<_> = old.retry.iter().copied().collect();
     let mut result = Index {
         root: old.root.clone(),
         time: now(),
         engine: "NTFS · USN".into(),
+        nodes: Vec::with_capacity(old.nodes.len()),
         ..Default::default()
     };
-    let mut queue = vec![(0, 0)];
-    while let Some((id, parent)) = queue.pop() {
+    let mut root = std::mem::take(&mut old.nodes[0]);
+    let children = std::mem::take(&mut root.children);
+    old.nodes[0].children = children;
+    result.nodes.push(root);
+    let mut queue = vec![(0, Some(0))];
+    let mut tick = std::time::Instant::now();
+    let mut bytes = 0u64;
+    // The journal can omit names for regular users. Refresh the immediate
+    // entries of each changed parent, keeping unaffected children by file ID.
+    while let Some((dst, previous)) = queue.pop() {
         check(c).ok()?;
-        let dst = result.nodes.len();
-        let node = &old.nodes[id];
-        if node.dir {
-            let frn = *ids.get(&id)?;
-            if dirty.contains(&frn) {
-                let path = if id == 0 {
-                    result.root.clone()
+        let known = previous.and_then(|id| ids.get(&id)).copied();
+        let reread = known.is_none_or(|frn| dirty.contains(&frn))
+            || previous.is_some_and(|id| retry.contains(&id));
+        if !reread {
+            let id = previous?;
+            stamp.dirs.insert(dst, known?);
+            for j in std::mem::take(&mut old.nodes[id].children) {
+                let mut n = std::mem::take(&mut old.nodes[j]);
+                if n.dir {
+                    old.nodes[j].children = std::mem::take(&mut n.children);
+                    queue.push((result.nodes.len(), Some(j)));
                 } else {
-                    result.path(parent).join(&node.name)
-                };
-                if reference(&path)? != (stamp.volume, frn) {
-                    return None;
+                    bytes += n.size
                 }
-                let subtree = native(&path, c, true, progress).ok()?;
-                if subtree.skipped != 0 {
-                    return None;
-                }
-                for (j, mut child) in subtree.nodes.into_iter().enumerate() {
-                    if j == 0 {
-                        child.name = node.name.clone();
-                        child.parent = parent
-                    } else {
-                        child.parent += dst
-                    }
-                    let dir = child.dir;
-                    result.nodes.push(child);
-                    if dir {
-                        stamp
-                            .dirs
-                            .insert(dst + j, reference(&result.path(dst + j))?.1);
-                    }
-                }
+                n.parent = dst;
+                result.nodes.push(n);
+            }
+            continue;
+        }
+        let path = result.path(dst);
+        result.reread += 1;
+        if tick.elapsed().as_millis() > 150 {
+            progress(
+                result.nodes.len() - 1,
+                bytes,
+                result.skipped,
+                path.display().to_string(),
+            );
+            tick = std::time::Instant::now();
+        }
+        let meta = match std::fs::symlink_metadata(&path) {
+            Ok(m) if m.is_dir() && !crate::safety::link(&m) => m,
+            Err(e) if dst != 0 => {
+                result.issue(format!("{} — {e}", path.display()));
+                result.retry.push(dst);
                 continue;
             }
-            queue.extend(node.children.iter().map(|&j| (j, dst)));
+            _ => return None,
+        };
+        result.nodes[dst].stamp = modified(&meta);
+        if let Some((serial, frn)) = reference(&path) {
+            if serial != stamp.volume || known.is_some_and(|k| k != frn) {
+                return None;
+            }
             stamp.dirs.insert(dst, frn);
         }
-        let mut n = std::mem::take(&mut old.nodes[id]);
-        n.parent = parent;
-        result.nodes.push(n);
+        let batch = match read_dir(&path, dst, c, 0) {
+            Ok(b) => b,
+            Err(e) if dst != 0 => {
+                result.issue(e);
+                result.retry.push(dst);
+                continue;
+            }
+            Err(_) => return None,
+        };
+        if batch.skipped != 0 {
+            result.retry.push(dst);
+            result.skipped += batch.skipped;
+            result
+                .errors
+                .extend(batch.errors.into_iter().take(100 - result.errors.len()));
+        }
+        let previous_dirs: HashMap<_, _> = previous
+            .into_iter()
+            .flat_map(|i| old.nodes[i].children.iter())
+            .filter(|&&id| old.nodes[id].dir)
+            .map(|&id| (&old.nodes[id].name, id))
+            .collect();
+        for n in batch.nodes {
+            if n.dir {
+                let prior = previous_dirs.get(&n.name).copied().filter(|j| {
+                    ids.get(j).is_some_and(|&old_id| {
+                        reference(&path.join(&n.name)) == Some((stamp.volume, old_id))
+                    })
+                });
+                queue.push((result.nodes.len(), prior));
+            } else {
+                bytes += n.size
+            }
+            result.nodes.push(n);
+        }
     }
     result.finish().ok()?;
     result.ntfs = Some(stamp);
@@ -220,7 +290,7 @@ fn refresh(
 }
 
 pub fn scan(
-    app: &tauri::AppHandle,
+    db: Option<&rusqlite::Connection>,
     path: &Path,
     mode: &str,
     c: &Cancel,
@@ -232,7 +302,12 @@ pub fn scan(
     let Prefix::Disk(letter) = prefix.kind() else {
         return None;
     };
-    let volume = File::open(format!(r"\\.\{}:", letter as char)).ok()?;
+    let drive = format!(r"{}:\", letter as char);
+    let volume = OpenOptions::new()
+        .access_mode(0)
+        .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
+        .open(drive)
+        .ok()?;
     let mut data = [0u8; 128];
     let size = ioctl(&volume, FSCTL_QUERY_USN_JOURNAL, &(), &mut data).ok()?;
     let data = data.get(..size)?;
@@ -243,11 +318,11 @@ pub fn scan(
     let (serial, root) = reference(path)?;
     if mode == "auto" {
         let incremental = (|| {
-            let db = history::open(app).ok()?;
-            if !history::enabled(&db).ok()? {
+            let db = db?;
+            if !history::enabled(db).ok()? {
                 return None;
             }
-            if let Some(old) = history::previous(&db, path, now()).ok()? {
+            if let Some(old) = history::latest(db, path).ok()? {
                 let stamp = old.ntfs.as_ref()?;
                 if old.root != path
                     || stamp.volume != serial
@@ -258,7 +333,11 @@ pub fn scan(
                 {
                     return None;
                 }
+                #[cfg(test)]
+                println!("Journal range: {} bytes", next - stamp.next);
                 let dirty = changed(&volume, stamp, next, c)?;
+                #[cfg(test)]
+                println!("Changed directory IDs: {}", dirty.len());
                 let mut i = refresh(old, &dirty, c, progress)?;
                 i.ntfs.as_mut()?.next = next;
                 return Some(i);
@@ -271,25 +350,37 @@ pub fn scan(
     }
     let mut names = if path.parent().is_none() || mode == "mft" {
         progress(0, 0, 0, "Чтение каталогов MFT…".into());
-        mft(&volume, c)
+        File::open(format!(r"\\.\{}:", letter as char))
+            .ok()
+            .and_then(|v| mft(&v, c))
     } else {
         None
     };
     let mut index = native(path, c, true, progress).ok()?;
     let mut dirs = HashMap::from([(0, root)]);
+    let mut missing = Vec::new();
     for (id, node) in index.nodes.iter().enumerate().skip(1) {
         if !node.dir {
             continue;
         }
-        check(c).ok()?;
-        let found = names
+        if let Some(frn) = names
             .as_mut()
-            .and_then(|map| map.remove(&(*dirs.get(&node.parent)?, node.name.clone())));
-        let Some(frn) = found.or_else(|| reference(&index.path(id)).map(|(_, id)| id)) else {
-            return Some(index);
-        };
-        dirs.insert(id, frn);
+            .and_then(|map| map.remove(&(*dirs.get(&node.parent)?, node.name.clone())))
+        {
+            dirs.insert(id, frn);
+        } else {
+            missing.push(id)
+        }
     }
+    let references: Vec<_> = missing
+        .par_iter()
+        .filter_map(|&id| {
+            check(c).ok()?;
+            let (volume, frn) = reference(&index.path(id))?;
+            (serial == volume).then_some((id, frn))
+        })
+        .collect();
+    dirs.extend(references);
     index.engine = if names.is_some() {
         "NTFS · MFT + Rust"
     } else {
@@ -307,6 +398,60 @@ pub fn scan(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    #[ignore = "explicit local disk benchmark"]
+    fn benchmark_drive() {
+        use std::time::Instant;
+        let mut db = rusqlite::Connection::open_in_memory().unwrap();
+        history::schema(&db).unwrap();
+        let path = Path::new(r"C:\");
+        let c = Cancel::default();
+        let mut hits = 0;
+        for mode in ["full", "auto", "auto", "auto"] {
+            let start = Instant::now();
+            let i = scan(Some(&db), path, mode, &c, &|_, _, _, _| {})
+                .expect("NTFS journal unavailable");
+            let elapsed = start.elapsed();
+            let dirs = i.nodes.iter().filter(|n| n.dir).count();
+            println!("mode={mode} engine={} scan={elapsed:?} nodes={} bytes={} skipped={} dirs={dirs} tracked={} reread={}",i.engine,i.nodes.len()-1,i.nodes[0].size,i.skipped,i.ntfs.as_ref().unwrap().dirs.len(),i.reread);
+            history::store(&mut db, &i, &c).unwrap();
+            println!("including compressed snapshot: {:?}", start.elapsed());
+            if i.engine.contains("USN") {
+                assert!(i.reread < dirs);
+                hits += 1;
+                if hits == 2 {
+                    break;
+                }
+            }
+        }
+        assert_eq!(hits, 2, "expected two incremental passes");
+    }
+    #[test]
+    #[ignore = "requires a local NTFS journal"]
+    fn live_changes() {
+        let root = std::env::temp_dir().join(format!("orbita-journal-{}", std::process::id()));
+        std::fs::create_dir(&root).unwrap();
+        let folder = root.join("nested");
+        std::fs::create_dir(&folder).unwrap();
+        let c = Cancel::default();
+        let mut db = rusqlite::Connection::open_in_memory().unwrap();
+        history::schema(&db).unwrap();
+        let mut index = scan(None, &root, "full", &c, &|_, _, _, _| {}).unwrap();
+        let file = folder.join("probe");
+        for size in [4usize, 16, 0] {
+            history::store(&mut db, &index, &c).unwrap();
+            if size > 0 {
+                std::fs::write(&file, vec![1; size]).unwrap();
+            } else {
+                std::fs::remove_file(&file).unwrap();
+            }
+            index = scan(Some(&db), &root, "auto", &c, &|_, _, _, _| {}).unwrap();
+            assert!(index.engine.contains("USN"));
+            assert_eq!(index.nodes[0].size, size as u64);
+        }
+        std::fs::remove_dir(folder).unwrap();
+        std::fs::remove_dir(root).unwrap();
+    }
     #[test]
     fn refresh_nested_subtree() {
         let root = std::env::temp_dir().join(format!("orbita-ntfs-{}", std::process::id()));

@@ -27,7 +27,7 @@ pub struct HistoryEntry {
     #[serde(default)]
     growth: Option<i64>,
 }
-fn schema(db: &Connection) -> Result<()> {
+pub(crate) fn schema(db: &Connection) -> Result<()> {
     db.execute_batch("PRAGMA auto_vacuum=INCREMENTAL;
  CREATE TABLE IF NOT EXISTS scans(id INTEGER PRIMARY KEY AUTOINCREMENT,path TEXT NOT NULL,created INTEGER NOT NULL,size INTEGER NOT NULL,count INTEGER NOT NULL,skipped INTEGER NOT NULL,tree BLOB);
  CREATE INDEX IF NOT EXISTS by_path ON scans(path,created);
@@ -71,10 +71,35 @@ pub fn open(app: &tauri::AppHandle) -> Result<Connection> {
     }
     Ok(db)
 }
+fn decode_index(blob: &[u8]) -> Result<Index> {
+    serde_json::from_reader(std::io::BufReader::with_capacity(
+        65536,
+        ZlibDecoder::new(blob),
+    ))
+    .map_err(err)
+}
 fn unpack(blob: &[u8]) -> Result<Index> {
-    let mut i: Index = serde_json::from_reader(ZlibDecoder::new(blob)).map_err(err)?;
+    let mut i = decode_index(blob)?;
     i.finish()?;
     Ok(i)
+}
+#[cfg(windows)]
+pub fn latest(db: &Connection, path: &Path) -> Result<Option<Index>> {
+    let blob = db
+        .query_row(
+            "SELECT tree FROM scans WHERE path=? ORDER BY id DESC LIMIT 1",
+            [path.display().to_string()],
+            |r| r.get::<_, Option<Vec<u8>>>(0),
+        )
+        .optional()
+        .map_err(err)?
+        .flatten();
+    blob.map(|data| {
+        let mut i = decode_index(&data)?;
+        i.link_children()?;
+        Ok(i)
+    })
+    .transpose()
 }
 pub fn previous(db: &Connection, path: &Path, until: u64) -> Result<Option<Index>> {
     let data=db.query_row("SELECT tree FROM scans WHERE path=? AND created<=? AND tree IS NOT NULL AND skipped=0 ORDER BY created DESC,id DESC LIMIT 1",params![path.display().to_string(),until],|r|r.get::<_,Vec<u8>>(0)).optional().map_err(err)?;
@@ -114,7 +139,7 @@ pub fn enabled(db: &Connection) -> Result<bool> {
     )
     .map_err(err)
 }
-fn store(db: &mut Connection, index: &Index, cancel: &Cancel) -> Result<()> {
+pub(crate) fn store(db: &mut Connection, index: &Index, cancel: &Cancel) -> Result<()> {
     let mut writer =
         std::io::BufWriter::with_capacity(65536, ZlibEncoder::new(vec![], Compression::fast()));
     serde_json::to_writer(&mut writer, index).map_err(err)?;

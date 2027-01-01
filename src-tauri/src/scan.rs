@@ -37,6 +37,10 @@ pub struct Index {
     pub nodes: Vec<Node>,
     pub errors: Vec<String>,
     pub skipped: u64,
+    #[serde(default)]
+    pub retry: Vec<Id>,
+    #[serde(skip)]
+    pub reread: usize,
     pub engine: String,
     pub time: u64,
     #[serde(skip)]
@@ -61,21 +65,18 @@ impl Index {
         path.extend(parts.into_iter().rev());
         path
     }
-    pub fn finish(&mut self) -> Result<(), String> {
+    // USN needs validated parent links, but recalculates totals, protection
+    // and display order only after applying changes.
+    pub(crate) fn link_children(&mut self) -> Result<(), String> {
         if self.nodes.is_empty() {
             return Err("Пустой индекс".into());
         }
         for n in &mut self.nodes {
             n.children.clear();
-            n.locked = safety::sensitive(Path::new(&n.name));
-            if n.dir {
-                n.size = 0
-            }
         }
         for i in (1..self.nodes.len()).rev() {
             let n = &self.nodes[i];
             let p = n.parent;
-            let size = n.size;
             if p >= i
                 || !self.nodes[p].dir
                 || n.name.is_empty()
@@ -85,6 +86,22 @@ impl Index {
             {
                 return Err("Повреждён индекс".into());
             }
+            self.nodes[p].children.push(i);
+        }
+        Ok(())
+    }
+    pub fn finish(&mut self) -> Result<(), String> {
+        self.link_children()?;
+        for n in &mut self.nodes {
+            n.locked = safety::sensitive(Path::new(&n.name));
+            if n.dir {
+                n.size = 0;
+            }
+        }
+        for i in (1..self.nodes.len()).rev() {
+            let n = &self.nodes[i];
+            let p = n.parent;
+            let size = n.size;
             let locked = n.locked;
             let parent = &mut self.nodes[p];
             parent.locked |= locked;
@@ -92,7 +109,6 @@ impl Index {
                 .size
                 .checked_add(size)
                 .ok_or("Слишком большой объём")?;
-            parent.children.push(i);
         }
         for i in 0..self.nodes.len() {
             if self.nodes[i].children.len() > 1 {
@@ -124,12 +140,17 @@ pub fn check(cancel: &Cancel) -> Result<(), String> {
     }
 }
 
-struct Batch {
-    nodes: Vec<Node>,
-    errors: Vec<String>,
-    skipped: u64,
+pub(crate) struct Batch {
+    pub nodes: Vec<Node>,
+    pub errors: Vec<String>,
+    pub skipped: u64,
 }
-fn read_dir(folder: &Path, parent: Id, cancel: &Cancel, device: u64) -> Result<Batch, String> {
+pub(crate) fn read_dir(
+    folder: &Path,
+    parent: Id,
+    cancel: &Cancel,
+    device: u64,
+) -> Result<Batch, String> {
     let mut batch = Batch {
         nodes: vec![],
         errors: vec![],
@@ -244,10 +265,14 @@ pub fn native(
                 Ok(b) => b,
                 Err(e) if id == 0 => return Err(e),
                 Err(e) => {
+                    index.retry.push(id);
                     index.issue(e);
                     continue;
                 }
             };
+            if batch.skipped != 0 {
+                index.retry.push(id)
+            }
             index.skipped += batch.skipped;
             index
                 .errors
@@ -354,7 +379,12 @@ pub async fn start_scanning(
         } else {
             #[cfg(windows)]
             let fast = if mode != "serial" {
-                crate::ntfs::scan(&app, &path, &mode, &cancel, &progress)
+                let db = if mode == "auto" {
+                    crate::history::open(&app).ok()
+                } else {
+                    None
+                };
+                crate::ntfs::scan(db.as_ref(), &path, &mode, &cancel, &progress)
             } else {
                 None
             };
