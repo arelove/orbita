@@ -27,22 +27,25 @@ struct DiskInfo {
 // ─── Команды Tauri ────────────────────────────────────────────────────────────
 
 #[tauri::command]
-fn get_disks() -> Result<Vec<DiskInfo>, String> {
-    let disks = Disks::new_with_refreshed_list();
-    let vec: Vec<DiskInfo> = disks
-        .list()
-        .iter()
-        // Фильтруем виртуальные точки монтирования (totalSpace == 0)
-        .filter(|disk| disk.total_space() > 0)
-        .map(|disk| DiskInfo {
-            name: disk.name().to_str().unwrap_or("").to_string(),
-            s_mount_point: disk.mount_point().display().to_string(),
-            total_space: disk.total_space(),
-            available_space: disk.available_space(),
-            is_removable: disk.is_removable(),
-        })
-        .collect();
-    Ok(vec)
+async fn get_disks() -> Result<Vec<DiskInfo>, String> {
+    scan::work(|| {
+        let disks = Disks::new_with_refreshed_list();
+        let vec: Vec<DiskInfo> = disks
+            .list()
+            .iter()
+            // Фильтруем виртуальные точки монтирования (totalSpace == 0)
+            .filter(|disk| disk.total_space() > 0)
+            .map(|disk| DiskInfo {
+                name: disk.name().to_str().unwrap_or("").to_string(),
+                s_mount_point: disk.mount_point().display().to_string(),
+                total_space: disk.total_space(),
+                available_space: disk.available_space(),
+                is_removable: disk.is_removable(),
+            })
+            .collect();
+        Ok(vec)
+    })
+    .await
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

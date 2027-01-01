@@ -88,7 +88,9 @@ fn decode(data: &[u8]) -> String {
     if data.starts_with(&[255, 254]) || data.get(1) == Some(&0) {
         String::from_utf16_lossy(
             &data
-                .chunks_exact(2)
+                .as_chunks::<2>()
+                .0
+                .iter()
                 .map(|p| u16::from_le_bytes([p[0], p[1]]))
                 .collect::<Vec<_>>(),
         )
@@ -193,6 +195,7 @@ pub async fn distros() -> Result<Vec<Distro>, String> {
 #[derive(Serialize)]
 pub struct Linux {
     rows: Vec<(String, u64)>,
+    files: Vec<(String, u64)>,
     total: u64,
     errors: String,
 }
@@ -218,6 +221,7 @@ fn du(bytes: &[u8], path: &str, errors: String) -> Result<Linux, String> {
     let total = total.ok_or_else(|| format!("Не удалось прочитать папку. {errors}"))?;
     Ok(Linux {
         rows,
+        files: vec![],
         total,
         errors,
     })
@@ -277,7 +281,46 @@ pub async fn linux_usage(
             if !ok && !out.contains(&0) {
                 return Err(format!("{} {}", err, decode(&out)));
             }
-            du(&out, &path, err.chars().take(5000).collect())
+            let mut usage = du(&out, &path, err.chars().take(5000).collect())?;
+            check(&c)?;
+            // Obtain only immediate files. Their sizes are already in du's total.
+            let files = execute(
+                wsl().args([
+                    "--distribution",
+                    &name,
+                    "--cd",
+                    "/",
+                    "--exec",
+                    "/usr/bin/find",
+                    &path,
+                    "-maxdepth",
+                    "1",
+                    "-type",
+                    "f",
+                    "-printf",
+                    r"%s\t%f\0",
+                ]),
+                &c,
+                45,
+                16 * 1024 * 1024,
+            );
+            check(&c)?;
+            match files {
+                Ok((bytes, _, true)) => {
+                    usage.files = bytes
+                        .split(|&v| v == 0)
+                        .filter_map(|row| {
+                            let (size, name) = std::str::from_utf8(row).ok()?.split_once('\t')?;
+                            Some((name.to_owned(), size.parse().ok()?))
+                        })
+                        .collect();
+                    usage.files.sort_unstable_by_key(|r| std::cmp::Reverse(r.1));
+                }
+                _ => usage
+                    .errors
+                    .push_str("\nСписок файлов недоступен. Их объём включён в размер папки."),
+            }
+            Ok(usage)
         })
         .await
     }
