@@ -300,6 +300,40 @@ pub async fn analyze(
 mod tests {
     use super::*;
     #[test]
+    fn nested_candidates_count_once() {
+        let mut i = Index {
+            root: std::env::temp_dir(),
+            ..Default::default()
+        };
+        i.nodes = vec![
+            Node {
+                dir: true,
+                ..Default::default()
+            },
+            Node {
+                name: "node_modules".into(),
+                dir: true,
+                ..Default::default()
+            },
+            Node {
+                name: "dist".into(),
+                dir: true,
+                parent: 1,
+                ..Default::default()
+            },
+            Node {
+                name: "lib.js".into(),
+                size: 100,
+                parent: 2,
+                ..Default::default()
+            },
+        ];
+        i.finish().unwrap();
+        let found = recommendations(&i, true);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].item.size, 100);
+    }
+    #[test]
     fn verifies_content_and_ignores_hardlinks() {
         let root = std::env::temp_dir().join(format!("orbita-dup-{}", std::process::id()));
         std::fs::create_dir(&root).unwrap();

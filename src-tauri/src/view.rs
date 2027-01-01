@@ -25,7 +25,7 @@ impl Index {
             dir: n.dir,
             stamp: n.stamp,
             delta: n.delta,
-            locked: self.readonly || id == 0 || safety::protected(&path),
+            locked: n.locked || self.readonly || id == 0 || safety::protected(&path),
         }
     }
 }
@@ -182,7 +182,12 @@ pub async fn trash_items(
     ids: Vec<Id>,
 ) -> Result<Vec<String>, String> {
     let index = state.get(&run)?;
-    if index.readonly || ids.contains(&0) || ids.iter().any(|&i| i >= index.nodes.len()) {
+    if index.readonly
+        || ids.contains(&0)
+        || ids
+            .iter()
+            .any(|&i| i >= index.nodes.len() || index.nodes[i].locked)
+    {
         return Err("Удаление недоступно".into());
     }
     work(move || {

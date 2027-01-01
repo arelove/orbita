@@ -74,3 +74,30 @@ pub async fn export_scan(
     })
     .await
 }
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn exports_quoted_unicode() {
+        let mut i = Index {
+            root: "test".into(),
+            ..Default::default()
+        };
+        i.nodes.push(Node {
+            dir: true,
+            ..Default::default()
+        });
+        i.nodes.push(Node {
+            name: "отчёт, июнь.txt".into(),
+            size: 45,
+            ..Default::default()
+        });
+        i.finish().unwrap();
+        let mut out = vec![];
+        write_tree(&i, 0, &mut out).unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&out).unwrap();
+        assert_eq!(json["sizeBytes"], 45);
+        assert_eq!(json["children"][0]["isDirectory"], false);
+        assert_eq!(cell("=5,9"), "\"'=5,9\"");
+    }
+}

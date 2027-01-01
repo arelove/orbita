@@ -26,6 +26,12 @@ pub fn scan(
         return Err("Выберите обычную папку".into());
     }
     let mut exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    #[cfg(test)]
+    {
+        exe.pop();
+        exe.pop();
+        exe.push("sidecar");
+    }
     exe.set_file_name(if cfg!(windows) { "pdu.exe" } else { "pdu" });
     progress(0, 0, 0, "Запущен резервный сканер pdu…".into());
     let (out, err, ok) = execute(
@@ -92,4 +98,18 @@ pub fn scan(
     }
     index.finish()?;
     Ok(index)
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn matches_native() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let token = Cancel::default();
+        let native = native(&path, &token, true, |_, _, _, _| {}).unwrap();
+        let pdu = scan(&path, &token, &|_, _, _, _| {}).unwrap();
+        assert_eq!(native.nodes[0].size, pdu.nodes[0].size);
+        assert_eq!(native.nodes.len(), pdu.nodes.len());
+        assert_eq!(pdu.nodes.iter().filter(|n| n.dir).count(), 1)
+    }
 }

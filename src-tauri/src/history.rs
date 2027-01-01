@@ -115,8 +115,10 @@ pub fn enabled(db: &Connection) -> Result<bool> {
     .map_err(err)
 }
 fn store(db: &mut Connection, index: &Index, cancel: &Cancel) -> Result<()> {
-    let mut z = ZlibEncoder::new(vec![], Compression::fast());
-    serde_json::to_writer(&mut z, &index).map_err(err)?;
+    let mut writer =
+        std::io::BufWriter::with_capacity(65536, ZlibEncoder::new(vec![], Compression::fast()));
+    serde_json::to_writer(&mut writer, index).map_err(err)?;
+    let z = writer.into_inner().map_err(err)?;
     let bytes = z.finish().map_err(err)?;
     check(cancel)?;
     let tx = db.transaction().map_err(err)?;

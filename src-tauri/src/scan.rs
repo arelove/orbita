@@ -25,6 +25,8 @@ pub struct Node {
     pub children: Vec<Id>,
     #[serde(skip)]
     pub delta: Option<i64>,
+    #[serde(skip)]
+    pub locked: bool,
 }
 #[derive(Default, Serialize, Deserialize)]
 pub struct Index {
@@ -65,6 +67,7 @@ impl Index {
         }
         for n in &mut self.nodes {
             n.children.clear();
+            n.locked = safety::sensitive(Path::new(&n.name));
             if n.dir {
                 n.size = 0
             }
@@ -82,8 +85,13 @@ impl Index {
             {
                 return Err("Повреждён индекс".into());
             }
+            let locked = n.locked;
             let parent = &mut self.nodes[p];
-            parent.size = parent.size.saturating_add(size);
+            parent.locked |= locked;
+            parent.size = parent
+                .size
+                .checked_add(size)
+                .ok_or("Слишком большой объём")?;
             parent.children.push(i);
         }
         for i in 0..self.nodes.len() {
@@ -306,9 +314,10 @@ impl Scans {
 }
 #[tauri::command]
 pub fn stop_scanning(state: tauri::State<Scans>, run: String) {
-    if let Ok(s) = state.0.lock() {
+    if let Ok(mut s) = state.0.lock() {
         if s.run == run {
-            s.cancel.store(true, Ordering::Relaxed)
+            s.cancel.store(true, Ordering::Relaxed);
+            s.index = None;
         }
     }
 }
