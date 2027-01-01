@@ -1,0 +1,50 @@
+name: Prepare Orbita
+description: Install Tauri dependencies and prepare the target-specific pdu sidecar
+inputs:
+  target:
+    description: Rust target triple
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: npm
+
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        targets: ${{ inputs.target }}
+        components: clippy, rustfmt
+
+    - uses: Swatinem/rust-cache@v2
+      with:
+        workspaces: src-tauri
+        key: ${{ inputs.target }}
+
+    - name: Install Linux dependencies
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
+          librsvg2-dev patchelf libxdo-dev
+
+    - name: Prepare pdu
+      shell: bash
+      env:
+        TARGET: ${{ inputs.target }}
+      run: |
+        file="src-tauri/bin/pdu-$TARGET"
+        if [[ "$TARGET" == aarch64-apple-darwin ]]; then
+          cargo install parallel-disk-usage --version 0.24.0 --locked \
+            --target "$TARGET" --root "$RUNNER_TEMP/pdu"
+          cp "$RUNNER_TEMP/pdu/bin/pdu" "$file"
+        elif [[ "$RUNNER_OS" == Windows ]]; then
+          file="$file.exe"
+        fi
+        test -s "$file"
+        chmod +x "$file"
+
+    - run: npm ci
+      shell: bash

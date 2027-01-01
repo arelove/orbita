@@ -40,6 +40,7 @@ pub struct Index {
     pub skipped: u64,
     #[serde(default)]
     pub retry: Vec<Id>,
+    #[cfg(windows)]
     #[serde(skip)]
     pub reread: usize,
     pub engine: String,

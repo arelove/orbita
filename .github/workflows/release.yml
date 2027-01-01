@@ -2,108 +2,117 @@ name: Release
 
 on:
   push:
-    tags:
-      - 'v*'
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  PDU_VERSION: "0.24.0"
-
-permissions:
-  contents: write
 
 jobs:
-  build:
-    name: Build (${{ matrix.platform }})
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      matrix:
-        include:
-          - platform: linux-x86_64
-            runner: ubuntu-latest
-            pdu_target: x86_64-unknown-linux-gnu
-            pdu_ext: ''
-            pdu_prebuilt: true
-            args: ''
-          - platform: macos-x86_64
-            runner: macos-13
-            pdu_target: x86_64-apple-darwin
-            pdu_ext: ''
-            pdu_prebuilt: true
-            args: '--target x86_64-apple-darwin'
-          - platform: macos-aarch64
-            runner: macos-latest
-            pdu_target: aarch64-apple-darwin
-            pdu_ext: ''
-            pdu_prebuilt: false
-            args: '--target aarch64-apple-darwin'
-          - platform: windows-x86_64
-            runner: windows-latest
-            pdu_target: x86_64-pc-windows-msvc
-            pdu_ext: '.exe'
-            pdu_prebuilt: true
-            args: ''
-
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      number: ${{ steps.version.outputs.number }}
+      tag: ${{ steps.version.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-
-      - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: x86_64-apple-darwin,aarch64-apple-darwin
-
-      - name: Cache Rust
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
-
-      - name: Install Tauri system deps (Linux)
-        if: matrix.runner == 'ubuntu-latest'
+      - id: version
+        name: Check release version
         run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev \
-            librsvg2-dev patchelf libxdo-dev
+          version=$(jq -r .version src-tauri/tauri.conf.json)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$version" = "$(jq -r .version package.json)"
+          test "$version" = "$(python3 -c 'import tomllib; print(tomllib.load(open("src-tauri/Cargo.toml","rb"))["package"]["version"])')"
+          tag="$version"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            tag="$GITHUB_REF_NAME"
+            test "${tag#v}" = "$version"
+          else
+            test "$GITHUB_REF_NAME" = main
+          fi
+          echo "number=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
-      - name: Download pdu binary (prebuilt)
-        if: matrix.pdu_prebuilt == true
+  build:
+    needs: version
+    name: Build (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+          - os: macos-latest
+            target: x86_64-apple-darwin
+          - os: macos-latest
+            target: aarch64-apple-darwin
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+    env:
+      VERSION: ${{ needs.version.outputs.number }}
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with:
+          target: ${{ matrix.target }}
+
+      - name: Build native bundles
+        shell: bash
+        run: npm run tauri build -- --target "$TARGET"
+
+      - name: Collect packages and portable builds
         shell: bash
         run: |
-          mkdir -p src-tauri/bin
-          curl -sSfL \
-            "https://github.com/KSXGitHub/parallel-disk-usage/releases/download/${{ env.PDU_VERSION }}/pdu-${{ matrix.pdu_target }}${{ matrix.pdu_ext }}" \
-            -o "src-tauri/bin/pdu-${{ matrix.pdu_target }}${{ matrix.pdu_ext }}"
-          chmod +x "src-tauri/bin/pdu-${{ matrix.pdu_target }}" || true
+          mkdir dist
+          root="src-tauri/target/$TARGET/release"
+          case "$RUNNER_OS" in
+            Linux)
+              cp "$root"/bundle/deb/*"$VERSION"*.deb dist/
+              cp "$root"/bundle/rpm/*"$VERSION"*.rpm dist/
+              cp "$root"/bundle/appimage/*"$VERSION"*.AppImage dist/
+              ;;
+            macOS)
+              cp "$root"/bundle/dmg/*"$VERSION"*.dmg dist/
+              tar -czf "dist/Orbita_${VERSION}_${TARGET%%-*}.app.tar.gz" -C "$root/bundle/macos" Orbita.app
+              ;;
+            Windows)
+              cp "$root"/bundle/msi/*"$VERSION"*.msi dist/
+              cp "$root"/bundle/nsis/*"$VERSION"*.exe dist/
+              (cd "$root" && 7z a -tzip "$GITHUB_WORKSPACE/dist/Orbita-$VERSION-windows-x64.zip" orbita.exe pdu.exe)
+              ;;
+          esac
 
-      - name: Build pdu binary (macOS aarch64 — no prebuilt available)
-        if: matrix.pdu_prebuilt == false
-        shell: bash
-        run: |
-          mkdir -p src-tauri/bin
-          cargo install parallel-disk-usage \
-            --version ${{ env.PDU_VERSION }} \
-            --target aarch64-apple-darwin \
-            --root ./pdu-out
-          cp pdu-out/bin/pdu src-tauri/bin/pdu-aarch64-apple-darwin
-          chmod +x src-tauri/bin/pdu-aarch64-apple-darwin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orbita-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
 
-      - name: Install npm deps
-        run: npm ci
-
-      - name: Build
-        uses: tauri-apps/tauri-action@v0
+  draft:
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: orbita-*
+          merge-multiple: true
+          path: dist
+      - name: Verify assets and create a draft
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          tagName: ${{ github.ref_name }}
-          releaseName: Orbita ${{ github.ref_name }}
-          releaseBody: |
-            See [CHANGELOG](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md) for details.
-          releaseDraft: true
-          prerelease: false
-          args: ${{ matrix.args }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.version.outputs.tag }}
+          VERSION: ${{ needs.version.outputs.number }}
+        run: |
+          cd dist
+          test "$(find . -type f -size +0c | wc -l)" -eq 10
+          sha256sum * > SHA256SUMS.txt
+          gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Orbita $VERSION" \
+            --generate-notes ./*
