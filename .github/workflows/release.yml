@@ -18,7 +18,7 @@ jobs:
       number: ${{ steps.version.outputs.number }}
       tag: ${{ steps.version.outputs.tag }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: version
         name: Check release version
         run: |
@@ -56,7 +56,7 @@ jobs:
       VERSION: ${{ needs.version.outputs.number }}
       TARGET: ${{ matrix.target }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           target: ${{ matrix.target }}
