@@ -8,6 +8,8 @@ Orbita shows you what's taking up disk space and which folders are growing.
 
 **[Download Orbita for Windows, macOS, or Linux](https://github.com/arelove/orbita/releases/latest)**
 
+[![Release downloads](https://img.shields.io/github/downloads/arelove/orbita/total?label=downloads&color=286857)](https://github.com/arelove/orbita/releases)
+
 </div>
 
 ![Orbita's 3D disk map with Projects selected and a list of folder sizes and changes](docs/images/disk-map.png)
