@@ -33,6 +33,11 @@ jobs:
         with:
           target: ${{ matrix.target }}
 
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Check Tauri API and plugin compatibility
+        run: python .github/scripts/check-tauri.py
       - run: npm run check
       - run: npm run build
       - run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
