@@ -26,7 +26,7 @@ jobs:
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           test "$version" = "$(jq -r .version package.json)"
           test "$version" = "$(python3 -c 'import tomllib; print(tomllib.load(open("src-tauri/Cargo.toml","rb"))["package"]["version"])')"
-          tag="$version"
+          tag="v$version"
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             tag="$GITHUB_REF_NAME"
             test "${tag#v}" = "$version"
@@ -114,5 +114,5 @@ jobs:
           cd dist
           test "$(find . -type f -size +0c | wc -l)" -eq 10
           sha256sum * > SHA256SUMS.txt
-          gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Orbita $VERSION" \
+          gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Orbita v$VERSION" \
             --generate-notes ./*

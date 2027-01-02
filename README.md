@@ -51,3 +51,5 @@ Snapshots include paths, sizes, and modification dates. Orbita stores them local
 Use the language menu in the title bar to switch between English, Russian, Arabic, and Simplified Chinese.
 
 [How scanning works](docs/scanning.md) · [Build and test Orbita](docs/development.md) · [Apache 2.0 license](LICENSE)
+
+[Contributing](CONTRIBUTING.md) · [Security reports](SECURITY.md)
