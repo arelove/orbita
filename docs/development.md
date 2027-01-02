@@ -1,6 +1,6 @@
 # Build and test Orbita
 
-Orbita uses Rust, SvelteKit, and Tauri 2. Install [Node.js](https://nodejs.org) 22, [stable Rust](https://rustup.rs), and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your operating system. Run the commands below from the repository root.
+Orbita uses Rust, SvelteKit, and Tauri 2. Install [Node.js](https://nodejs.org) 24, [stable Rust](https://rustup.rs), and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your operating system. Run the commands below from the repository root.
 
 ## Prepare the fallback scanner
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t, i18n, reportLabel } from '$lib/i18n.svelte';
+  import { t, i18n, reportLabel } from '#lib/i18n.svelte.ts';
   import { onMount, onDestroy } from 'svelte';
   import { goto } from '$app/navigation';
   import { invoke } from '@tauri-apps/api/core';
@@ -19,11 +19,11 @@
     X,
   } from '@lucide/svelte';
   import { getIconForFile, getIconForFolder } from 'vscode-icons-js';
-  import { bytes, delta, scanParams, palette, date } from '$lib/stores';
-  import type { Progress, Page, Item, Slice } from '$lib/types';
-  import Insights from '$lib/components/Insights.svelte';
+  import { bytes, delta, scanParams, palette, date } from '#lib/stores.ts';
+  import type { Progress, Page, Item, Slice } from '#lib/types.ts';
+  import Insights from '#lib/components/Insights.svelte';
   let insights = $state(false);
-  import SpaceMap from '$lib/components/SpaceMap.svelte';
+  import SpaceMap from '#lib/components/SpaceMap.svelte';
   let run = $state(''),
     status = $state<Progress | null>(null),
     page = $state.raw<Page | null>(null);

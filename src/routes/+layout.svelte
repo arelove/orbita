@@ -1,13 +1,13 @@
 <script lang="ts">
-  import { t, i18n } from '$lib/i18n.svelte';
+  import { t, i18n } from '#lib/i18n.svelte.ts';
   import '../app.css';
-  import TitleBar from '$lib/components/TitleBar.svelte';
-  import { osPlatform } from '$lib/stores';
+  import TitleBar from '#lib/components/TitleBar.svelte';
+  import { osPlatform } from '#lib/stores.ts';
   import { platform } from '@tauri-apps/plugin-os';
   import { onMount } from 'svelte';
-  import { page } from '$app/stores';
+  import { page } from '$app/state';
   import { HardDrive, Terminal, Boxes } from '@lucide/svelte';
-  import Environments from '$lib/components/Environments.svelte';
+  import Environments from '#lib/components/Environments.svelte';
   import { invoke } from '@tauri-apps/api/core';
   $effect(() => {
     const lang = i18n.lang;
@@ -46,7 +46,7 @@
   });
   let source = $state('disk');
   $effect(() => {
-    const path = $page.url.pathname;
+    const path = page.url.pathname;
     if (path) source = 'disk';
   });
   let { children } = $props();
@@ -65,7 +65,7 @@
   {#if notes.length}<button onclick={() => (notes = [])} class="warn">
       {notes.join(' · ')} ×
     </button>{/if}
-  {#if $page.url.pathname !== '/history'}
+  {#if page.url.pathname !== '/history'}
     <nav class="row">
       <button class:active={source === 'disk'} onclick={() => (source = 'disk')}>
         <HardDrive />{t('local')}

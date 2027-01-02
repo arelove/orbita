@@ -5,7 +5,7 @@ For security reports, follow [SECURITY.md](SECURITY.md).
 
 ## Local checks
 
-Install Node.js, npm, stable Rust and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/). Run these commands from the repository root.
+Install Node.js 24, npm, stable Rust and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/). Run these commands from the repository root.
 
 ```sh
 npm ci
