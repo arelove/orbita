@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { t } from '$lib/i18n.svelte';
+  import { t } from '#lib/i18n.svelte.ts';
   import { invoke } from '@tauri-apps/api/core';
   import { onMount, onDestroy } from 'svelte';
   import { LoaderCircle, RefreshCw, ChevronRight, ChevronLeft } from '@lucide/svelte';
-  import { bytes, palette } from '$lib/stores';
+  import { bytes, palette } from '#lib/stores.ts';
   import SpaceMap from './SpaceMap.svelte';
-  import type { Slice } from '$lib/types';
+  import type { Slice } from '#lib/types.ts';
   let { source }: { source: string } = $props();
   type Distro = { name: string; running: boolean; version: number; vhd: number | null };
   type Usage = { files?: [string, number][]; rows: [string, number][]; total: number; errors: string };

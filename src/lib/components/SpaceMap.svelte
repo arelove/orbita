@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { t } from '$lib/i18n.svelte';
+  import { t } from '#lib/i18n.svelte.ts';
   import { arc, hierarchy, treemap } from 'd3';
   import { onMount } from 'svelte';
   import { LayoutGrid, CornerLeftUp } from '@lucide/svelte';
-  import { bytes, palette } from '$lib/stores';
-  import type { Slice } from '$lib/types';
+  import { bytes, palette } from '#lib/stores.ts';
+  import type { Slice } from '#lib/types.ts';
   let {
     slices,
     total,

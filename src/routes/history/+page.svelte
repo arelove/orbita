@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { t, i18n } from '$lib/i18n.svelte';
+  import { t, i18n } from '#lib/i18n.svelte.ts';
   import { onMount } from 'svelte';
   import { invoke } from '@tauri-apps/api/core';
   import { Trash2, RefreshCw, Bell, History } from '@lucide/svelte';
-  import type { HistoryEntry } from '$lib/types';
-  import { bytes, delta, scan, date } from '$lib/stores';
+  import type { HistoryEntry } from '#lib/types.ts';
+  import { bytes, delta, scan, date } from '#lib/stores.ts';
   type HistoryData = { entries: HistoryEntry[]; enabled: boolean; watches: [string, number][] };
   let data = $state<HistoryData>(),
     error = $state(''),

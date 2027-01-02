@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { t, reportLabel } from '$lib/i18n.svelte';
+  import { t, reportLabel } from '#lib/i18n.svelte.ts';
   import { invoke } from '@tauri-apps/api/core';
   import { onDestroy, onMount } from 'svelte';
   import { X, LoaderCircle, ChevronRight } from '@lucide/svelte';
-  import type { Item } from '$lib/types';
-  import { bytes, date } from '$lib/stores';
+  import type { Item } from '#lib/types.ts';
+  import { bytes, date } from '#lib/stores.ts';
   let {
     run,
     close,

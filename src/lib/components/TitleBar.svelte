@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { t, i18n, languages } from '$lib/i18n.svelte';
+  import { t, i18n, languages } from '#lib/i18n.svelte.ts';
   import { getCurrentWindow } from '@tauri-apps/api/window';
   import { Minus, Square, X, HardDrive, History } from '@lucide/svelte';
-  import { page } from '$app/stores';
+  import { page } from '$app/state';
   import { goto } from '$app/navigation';
   let { local }: { local: () => void } = $props();
   const win = getCurrentWindow();
@@ -11,7 +11,7 @@
 <header data-tauri-drag-region>
   <strong><img src="/fileicons/icon.svg" width="27" alt="" />Orbita</strong>
   <button
-    class:active={$page.url.pathname === '/'}
+    class:active={page.url.pathname === '/'}
     onclick={() => {
       local();
       goto('/');
@@ -21,7 +21,7 @@
     <HardDrive /><span>{t('drives')}</span>
   </button>
   <button
-    class:active={$page.url.pathname === '/history'}
+    class:active={page.url.pathname === '/history'}
     onclick={() => goto('/history')}
     title={t('history')}
   >

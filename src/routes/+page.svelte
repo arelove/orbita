@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { t, i18n } from '$lib/i18n.svelte';
+  import { t, i18n } from '#lib/i18n.svelte.ts';
   import { onMount } from 'svelte';
   import { invoke } from '@tauri-apps/api/core';
   import { open } from '@tauri-apps/plugin-dialog';
   import { getVersion } from '@tauri-apps/api/app';
   import { HardDrive, FolderOpen, RefreshCw, ChevronRight, Usb } from '@lucide/svelte';
-  import { scan, bytes, osPlatform } from '$lib/stores';
-  import type { DiskMeta } from '$lib/types';
+  import { scan, bytes, osPlatform } from '#lib/stores.ts';
+  import type { DiskMeta } from '#lib/types.ts';
   let disks = $state<DiskMeta[]>([]),
     loading = $state(false),
     error = $state(''),
